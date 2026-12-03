@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/design/styles.dart';
-import 'package:MyRoyal/base/utils/app_utils.dart';
 import 'package:MyRoyal/base/widgets/appbar_spacer.dart';
 import 'package:MyRoyal/base/widgets/buttons/button_primary.dart';
 import 'package:MyRoyal/base/widgets/others/success_change_security_view.dart';
@@ -97,7 +96,6 @@ class ChangePasswordViewImpl extends StatelessWidget {
               ),
               onChanged: (value) => controller.setConfirmPassword(value),
               validation: (value) {
-                AppUtils.logApp('HERE ${controller.newPassword.value}');
                 if (value == null || value.isEmpty) {
                   return 'Password cannot be empty';
                 } else if (value.length < 6) {

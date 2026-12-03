@@ -170,6 +170,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       );
 
       if (Platform.isAndroid) {
+        await createPushNotificationChannel();
         await flutterLocalNotificationsPlugin
             .resolvePlatformSpecificImplementation<
                 AndroidFlutterLocalNotificationsPlugin>()

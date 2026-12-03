@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:android_id/android_id.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:MyRoyal/app/modules/login/data/models/login_params.dart';
@@ -151,9 +152,30 @@ class LoginController extends GetxController {
     }
   }
 
+  /// Returns the saved FCM token, or asks Firebase again if none was saved
+  /// (e.g. the startup call failed). Returns '' when no token is available,
+  /// never the string "null".
+  Future<String> _resolveFcmToken() async {
+    final cached = await appStorage.read(CACHE_FCM_TOKEN);
+    final cachedToken = cached?.toString() ?? '';
+    if (cachedToken.isNotEmpty && cachedToken != 'null') return cachedToken;
+
+    try {
+      final token = await FirebaseMessaging.instance
+          .getToken()
+          .timeout(const Duration(seconds: 5));
+      if (token != null && token.isNotEmpty) {
+        await appStorage.write(CACHE_FCM_TOKEN, token);
+        return token;
+      }
+    } catch (e) {
+      AppUtils.logApp('[FIREBASE] Could not get FCM token at login: $e');
+    }
+    return '';
+  }
+
   Future<void> getParams() async {
     AppUtils.logApp(username());
-    AppUtils.logApp(password());
 
     if (!isValidForm()) {
       unawaited(appDialog.showErrorSnackBar(
@@ -161,13 +183,13 @@ class LoginController extends GetxController {
       loginState = 'getParamsRejected';
       return;
     }
-    final cacheFcmToken = await appStorage.read(CACHE_FCM_TOKEN);
+    final fcmToken = await _resolveFcmToken();
     final deviceUser = await appStorage.read('device-user');
     final deviceId = await appStorage.read('device-id');
     final deviceUserParams = '${username()}-$deviceUser';
     final deviceIdParams = '${username()}-$deviceId';
 
-    AppUtils.logApp('$cacheFcmToken');
+    AppUtils.logApp('FCM TOKEN :::: ${fcmToken.isEmpty ? '(none)' : fcmToken}');
     AppUtils.logApp('DEVICE USER :::: $deviceUserParams');
 
     isLoading(true);
@@ -176,14 +198,16 @@ class LoginController extends GetxController {
         grantType: 'password',
         clientId: envConfig.environment == EnvironmentType.production
             ? '9d6240c2-9c30-4b5e-97d2-c0a57a461190'
-            : 'a137b23e-eb2f-4daa-b793-da58b4953f34',
+            : '9d6240c2-9c30-4b5e-97d2-c0a57a461190',
+        // : 'a137b23e-eb2f-4daa-b793-da58b4953f34',
         clientSecret: envConfig.environment == EnvironmentType.production
             ? 'K5JsI2WCZ5dIjQANC6xWx1WdwVUVftpgkCXFtl7W'
-            : 'mUu7DvJCulddNkAFovTnlpEmDBACyAcNr4iRQeY5',
+            : 'K5JsI2WCZ5dIjQANC6xWx1WdwVUVftpgkCXFtl7W',
+        // : 'mUu7DvJCulddNkAFovTnlpEmDBACyAcNr4iRQeY5',
         username: username(),
         password: password(),
         scope: '*',
-        fcmToken: cacheFcmToken.toString(),
+        fcmToken: fcmToken,
         deviceId: deviceUser == '' || deviceUser == null
             ? deviceIdParams
             : deviceUserParams,
@@ -208,7 +232,8 @@ class LoginController extends GetxController {
         deviceId: r.deviceId,
       ));
       login();
-      AppUtils.logApp('LOGIN PARAMS ${loginParams().toJson()}');
+      AppUtils.logApp(
+          'LOGIN PARAMS ${AppUtils.maskSensitive(loginParams().toJson())}');
     });
   }
 

@@ -17,6 +17,10 @@ package="com.myroyal">
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
      <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
      <uses-permission android:name="android.permission.VIBRATE" />
+     <uses-permission android:name="android.permission.WAKE_LOCK" />
+     <!-- Android 14+: apps targeting U+ need this or ACQUIRE_CAUSES_WAKEUP
+          in PushWakeReceiver is silently ignored. -->
+     <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
      <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
      <!-- Remove READ_MEDIA permissions as per Google Play policy - using one-time photo picker instead -->
      <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
@@ -36,7 +40,16 @@ package="com.myroyal">
         
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="high_importance_channel"/>
+            android:value="push_notifications_channel"/>
+        <!-- Wakes the screen when an FCM push arrives (see PushWakeReceiver.kt). -->
+        <receiver
+            android:name=".PushWakeReceiver"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+            </intent-filter>
+        </receiver>
         <!-- Attendance home screen widget (EPIC 02 / TASK 09). Display + launcher only. -->
         <receiver
             android:name=".widget.AttendanceWidgetReceiver"

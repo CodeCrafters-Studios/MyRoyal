@@ -20,6 +20,39 @@ import 'package:url_launcher/url_launcher.dart';
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
 
+/// Old channel id. Android channels can't be changed after creation, so the
+/// old one (which may have been created without sound/vibration) is deleted
+/// and replaced by [pushNotificationChannel].
+const String legacyPushChannelId = 'high_importance_channel';
+
+/// Vibration pattern for push notifications: wait, buzz, pause, buzz (ms).
+final Int64List pushVibrationPattern = Int64List.fromList([0, 400, 200, 400]);
+
+/// Channel used for all FCM push notifications. Its id must match
+/// `default_notification_channel_id` in AndroidManifest.xml so background
+/// notifications delivered by FCM also ring and vibrate.
+final AndroidNotificationChannel pushNotificationChannel =
+    AndroidNotificationChannel(
+  'push_notifications_channel',
+  'Push Notifications',
+  description: 'Notifications with sound and vibration.',
+  importance: Importance.max,
+  playSound: true,
+  enableVibration: true,
+  vibrationPattern: pushVibrationPattern,
+);
+
+/// Creates the push channel (with sound + vibration) and removes the legacy
+/// one. Call once at startup, before any notification is shown.
+Future<void> createPushNotificationChannel() async {
+  final android = flutterLocalNotificationsPlugin
+      .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+  if (android == null) return;
+  await android.deleteNotificationChannel(legacyPushChannelId);
+  await android.createNotificationChannel(pushNotificationChannel);
+}
+
 /// Callback executed once the app receives a FCM message while in foreground
 Future<void> onForegroundMessage(
   BuildContext context,
@@ -40,15 +73,18 @@ Future<void> onForegroundMessage(
     // Present the foreground notification on Android only
     // https://firebase.flutter.dev/docs/messaging/notifications/#application-in-foreground
     if (!kIsWeb && androidNotification != null) {
-      const androidPlatformChannelSpecifics = AndroidNotificationDetails(
-        'high_importance_channel',
-        'High Importance Notifications',
-        channelDescription: 'This channel is used for important notifications.',
+      final androidPlatformChannelSpecifics = AndroidNotificationDetails(
+        pushNotificationChannel.id,
+        pushNotificationChannel.name,
+        channelDescription: pushNotificationChannel.description,
         importance: Importance.max,
         priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        vibrationPattern: pushVibrationPattern,
         showWhen: false,
       );
-      const platformChannelSpecifics =
+      final platformChannelSpecifics =
           NotificationDetails(android: androidPlatformChannelSpecifics);
       await flutterLocalNotificationsPlugin.show(
         notification.hashCode, // notification id

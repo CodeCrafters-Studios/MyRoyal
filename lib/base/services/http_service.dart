@@ -69,13 +69,16 @@ class HttpService extends getx.GetxService {
 
             AppUtils.logApp("📤 MULTIPART REQUEST:");
             for (var field in formData.fields) {
-              AppUtils.logApp("Field: ${field.key} = ${field.value}");
+              final value =
+                  AppUtils.isSensitiveKey(field.key) ? '***' : field.value;
+              AppUtils.logApp("Field: ${field.key} = $value");
             }
             for (var file in formData.files) {
               AppUtils.logApp("File: ${file.key} = ${file.value.filename}");
             }
           } else {
-            AppUtils.logApp("📤 BODY: ${options.data}");
+            AppUtils.logApp(
+                "📤 BODY: ${AppUtils.maskSensitive(options.data)}");
           }
 
           handler.next(options);

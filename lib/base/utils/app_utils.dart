@@ -126,6 +126,35 @@ class AppUtils {
     }
   }
 
+  /// Keys whose values must never appear in logs.
+  static const Set<String> _sensitiveKeys = {
+    'password',
+    'old_password',
+    'new_password',
+    'password_confirmation',
+    'client_secret',
+    'access_token',
+    'refresh_token',
+    'pin',
+  };
+
+  static bool isSensitiveKey(String key) =>
+      _sensitiveKeys.contains(key.toLowerCase());
+
+  /// Returns a copy of [data] with sensitive values replaced by `***`, for
+  /// logging. Maps (including nested ones) and lists are masked; anything
+  /// else is returned unchanged.
+  static dynamic maskSensitive(dynamic data) {
+    if (data is Map) {
+      return data.map((key, value) => MapEntry(
+            key,
+            isSensitiveKey(key.toString()) ? '***' : maskSensitive(value),
+          ));
+    }
+    if (data is List) return data.map(maskSensitive).toList();
+    return data;
+  }
+
   static logApp(String v, {bool trim = false}) {
     const splitPattern = '|||';
     if (kDebugMode) {
