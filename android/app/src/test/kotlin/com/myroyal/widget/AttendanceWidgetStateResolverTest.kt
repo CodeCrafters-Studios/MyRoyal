@@ -111,6 +111,21 @@ class AttendanceWidgetStateResolverTest {
     }
 
     @Test
+    fun `exact refresh lands right when the countdown must be swapped out`() {
+        val breakEnds = syncedAt + 15 * 60_000
+        val now = syncedAt + 60_000
+        val s = AttendanceWidgetStateResolver.resolve(data("break_start", breakEndsAt = breakEnds), now, zone)
+        assertEquals(breakEnds - AttendanceWidgetStateResolver.BREAK_SWITCH_EARLY_MS, s.exactRefreshAtMs)
+        // At that moment the resolver already shows End Break, no countdown.
+        val after = AttendanceWidgetStateResolver.resolve(
+            data("break_start", breakEndsAt = breakEnds), s.exactRefreshAtMs!!, zone,
+        )
+        assertEquals(WidgetKind.BREAK_OVER, after.kind)
+        assertNull(after.timer)
+        assertNull(after.exactRefreshAtMs)
+    }
+
+    @Test
     fun `countdown is replaced by End Break before it can reach zero`() {
         val early = AttendanceWidgetStateResolver.BREAK_SWITCH_EARLY_MS
         fun at(remaining: Long) = AttendanceWidgetStateResolver.resolve(

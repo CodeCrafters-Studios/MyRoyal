@@ -78,8 +78,8 @@ class AttendanceGlanceWidget : GlanceAppWidget() {
                 null
             }
 
-            LaunchedEffect(state.nextRefreshAtMs) {
-                AttendanceWidgetScheduler.schedule(context, state.nextRefreshAtMs)
+            LaunchedEffect(state.nextRefreshAtMs, state.exactRefreshAtMs) {
+                AttendanceWidgetScheduler.schedule(context, state.nextRefreshAtMs, state.exactRefreshAtMs)
             }
 
             AttendanceWidgetContent(context, state, map)

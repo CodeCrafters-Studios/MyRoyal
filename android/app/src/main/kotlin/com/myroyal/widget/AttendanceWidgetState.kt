@@ -71,6 +71,12 @@ data class AttendanceWidgetViewState(
     val summary: WidgetSummary? = null,
     /** Device time of the next state change (midnight, break end, max age). */
     val nextRefreshAtMs: Long? = null,
+    /**
+     * Precise device time of the next state change, used instead of
+     * [nextRefreshAtMs] when the app may schedule exact alarms. Only set while
+     * on break: the moment the countdown must be swapped for End Break.
+     */
+    val exactRefreshAtMs: Long? = null,
 )
 
 /**
@@ -94,9 +100,10 @@ object AttendanceWidgetStateResolver {
             ?: return state
         // Re-render when the fix stops being fresh, so the badge disappears.
         val freshUntil = data.locationAtEpochMs + FRESH_MS
-        val next = listOfNotNull(state.nextRefreshAtMs, freshUntil.takeIf { location.fresh && it > nowMs })
-            .minOrNull()
-        return state.copy(location = location, nextRefreshAtMs = next)
+        val freshRefresh = freshUntil.takeIf { location.fresh && it > nowMs }
+        val next = listOfNotNull(state.nextRefreshAtMs, freshRefresh).minOrNull()
+        val exact = state.exactRefreshAtMs?.let { listOfNotNull(it, freshRefresh).min() }
+        return state.copy(location = location, nextRefreshAtMs = next, exactRefreshAtMs = exact)
     }
 
     fun resolveLocation(
@@ -196,6 +203,9 @@ object AttendanceWidgetStateResolver {
                         officeName = data.officeName,
                         // Show "End Break" as close to 0 as possible (see breakRefreshAt).
                         nextRefreshAtMs = refreshAt(breakRefreshAt(nowMs, remaining), nextMidnightDeviceMs, maxAgeAtMs),
+                        exactRefreshAtMs = refreshAt(
+                            nowMs + remaining - BREAK_SWITCH_EARLY_MS, nextMidnightDeviceMs, maxAgeAtMs,
+                        ),
                     )
                 } else {
                     AttendanceWidgetViewState(

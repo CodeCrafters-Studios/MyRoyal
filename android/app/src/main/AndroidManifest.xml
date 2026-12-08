@@ -18,6 +18,8 @@ package="com.myroyal">
      <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
      <uses-permission android:name="android.permission.VIBRATE" />
      <uses-permission android:name="android.permission.WAKE_LOCK" />
+     <!-- Attendance widget: swap the break countdown for End Break exactly before it reaches 0. -->
+     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
      <!-- Android 14+: apps targeting U+ need this or ACQUIRE_CAUSES_WAKEUP
           in PushWakeReceiver is silently ignored. -->
      <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
@@ -57,6 +59,7 @@ package="com.myroyal">
             android:label="@string/attendance_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
