@@ -126,7 +126,7 @@ Backend estimate for origin → dest 1 → … → dest n → origin (round trip
 The current Approval screen (`approval_view.dart`) has no tabs — one search box and one list of leave approvals. It gets a tab bar: **"Cuti & Izin"** (today's list and controller, unchanged) and **"Perjalanan Dinas"** (new, its own controller) with a count badge. Leave approval behaviour must not change. Card: avatar initials, name, role, status label, route, dates, transport, task, cash advance total, estimate + limit. Approve / Reject (reject needs a note). Same tab later holds reports (phase 3).
 
 ### 7.5 Dashboard (screen 01)
-Trip in progress (map thumbnail, live km), month picker, total km + trips this month, amount claimed, items waiting, history list (date, route, transport, km, status). Primary button "Ajukan Perjalanan Dinas". Entry point: a new tile on Home (builder places it like existing menu tiles).
+Trip in progress (map thumbnail, live km), month picker, total km + trips this month, amount claimed, items waiting, history list (date, route, transport, km, status). Primary button "Ajukan Perjalanan Dinas". Entry point: a new tile on Home, the 8th item in "Semua Fitur" right after Persetujuan: `Menu(id: 9, code: 'ic_business_trip', name: 'Perjalanan Dinas')` in `HomeController.getAllMenu`, routed in `home_menu.dart`. The icon is `assets/icons/ic_business_trip.svg` (90×90, same navy ring + gold style as the other menu icons). A gold "Baru" badge is shown on the tile for the first release. Figma: "00 · Beranda (menu Perjalanan Dinas)".
 
 ### 7.6 Reminders (local notifications; app already has `flutter_local_notifications`)
 - H-1 and on the morning of departure if not started.
