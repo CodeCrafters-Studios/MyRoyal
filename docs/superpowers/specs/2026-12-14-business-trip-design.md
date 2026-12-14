@@ -18,7 +18,7 @@ Success: an employee never touches the paper forms; HR receives the same informa
 
 Goals
 - Request a trip in advance (Surat Tugas) with cash advance, approved in the app.
-- Urgent trips can start before approval.
+- Every trip needs approval before it starts. No urgent / start-before-approval option: it is not on F-HGA-18, F-HRD-08 or HR's rate table (removed 2026-12-14 after Figma review).
 - Track each driven leg with GPS (route, km, duration, stops), reliably with the screen locked.
 - Log visits (customer, result) during the trip — replaces "Laporan Kunjungan".
 - File the expense report with receipt photos; settle the cash advance.
@@ -45,7 +45,7 @@ Anti-goals (would make this a failure even if it works)
 | Role | Where | Does |
 |---|---|---|
 | Employee | App | Requests trip, takes cash advance, starts/ends drives, logs visits, files expenses + receipts, submits report |
-| Approver | App (Approval tab, new "Perjalanan Dinas" tab beside Cuti / Izin) | Approves/rejects trip requests, urgent trips, reports; sees flags |
+| Approver | App (Approval tab, new "Perjalanan Dinas" tab beside Cuti / Izin) | Approves/rejects trip requests and reports; sees flags |
 | HR / PGA | Web admin (backend team) | Numbers the letter, acknowledges, arranges lodging/transport, edits rates, reviews receipts, pays advance, settles |
 
 Who approves which step is resolved by the **backend** (it already knows reporting lines for leave approval; the report's chain varies by business unit). The app only shows the steps the backend returns. Report checking by Personalia follows the employee's location (HR table notes 4–7): RAS Pusat, CAM Pusat, CAM Bandung → Personalia Pusat; Tangerang (ACA Foam, ACA Mattress) → Personalia ACA; Surabaya (Bestari Pusat, CAM Surabaya) → Personalia Bestari; branches → the branch's GA/Personalia.
@@ -91,8 +91,6 @@ DRAFT ──submit──▶ SUBMITTED ──approve──▶ APPROVED ──star
    │                  │ reject▶ REJECTED                                       (auto-finish: day after end date, after reminder)
    └─cancel▶ CANCELLED (from DRAFT / SUBMITTED / APPROVED)
 
-Urgent: DRAFT ──submit urgent──▶ SUBMITTED (urgent) ── Start allowed immediately ──▶ IN_PROGRESS
-         if later rejected: trip keeps its record, report cannot be submitted (status REJECTED, tracking stops).
 
 COMPLETED ──report submitted──▶ REPORT_SUBMITTED ──approved──▶ REPORT_APPROVED ──HR settles──▶ SETTLED
                                         │ reject▶ REPORT_REJECTED (note required; employee fixes and resubmits)
@@ -101,8 +99,6 @@ COMPLETED ──report submitted──▶ REPORT_SUBMITTED ──approved──�
 Indonesian labels: Draft · Diajukan · Disetujui · Berjalan · Selesai · Laporan diajukan · Laporan ditolak · Laporan disetujui · Lunas · Ditolak · Dibatalkan.
 
 `APPROVED` = all **approval** steps returned by the backend for the request are done (the Department Head). HR's "acknowledged" + letter number happen in parallel and do **not** block Start (decision: builder's call recorded here; see §13 Q1).
-
-Urgent quota: configurable on backend (default 2 per employee per month).
 
 ## 7. Phase 1 — Surat Tugas
 
@@ -117,7 +113,6 @@ Fields (maps to F-HGA-18 Rev-1):
 - **Estimated local travel (km)**, optional — driving around the destination.
 - **Cash advance** (optional section): Uang Makan and Uang Saku are **computed, not typed** — days × the HR rate for the employee's level and each day's city (§7.7), shown with the breakdown. Uang Tol and Uang Bensin are typed lump amounts; Uang Bensin hidden when the profile says the employee has a fuel allowance (Tunjangan BBM). Total shown. Luar Negeri: no rupiah meal/pocket lines; the form shows the USD allowance per day and total instead ("Dibayar HR dalam USD").
 - **Travel class** (Pesawat/Kereta/Lainnya): the form shows the class the employee's level allows (on bill, booked by HR).
-- **Urgent** switch + required reason; shows remaining quota.
 
 ### 7.2 Route preview (screen 03) — driven trips only
 Backend estimate for origin → dest 1 → … → dest n → origin (round trip). Shows map, round-trip km, local km, total estimate, travel time, and the **route-check limit = estimate × 1.2** ("Batas wajar"). No money estimate for fuel (receipts decide). Shows cash-advance total if requested. Button: "Ajukan ke Atasan".
@@ -128,7 +123,7 @@ Backend estimate for origin → dest 1 → … → dest n → origin (round trip
 - Edit allowed in DRAFT and SUBMITTED-not-yet-acted-on; cancel allowed until IN_PROGRESS.
 
 ### 7.4 Approver (screen 07)
-The current Approval screen (`approval_view.dart`) has no tabs — one search box and one list of leave approvals. It gets a tab bar: **"Cuti & Izin"** (today's list and controller, unchanged) and **"Perjalanan Dinas"** (new, its own controller) with a count badge. Leave approval behaviour must not change. Card: avatar initials, name, role, status label, route, dates, transport, task, cash advance total, estimate + limit; urgent cards marked "Mendesak · sudah jalan". Approve / Reject (reject needs a note). Same tab later holds reports (phase 3).
+The current Approval screen (`approval_view.dart`) has no tabs — one search box and one list of leave approvals. It gets a tab bar: **"Cuti & Izin"** (today's list and controller, unchanged) and **"Perjalanan Dinas"** (new, its own controller) with a count badge. Leave approval behaviour must not change. Card: avatar initials, name, role, status label, route, dates, transport, task, cash advance total, estimate + limit. Approve / Reject (reject needs a note). Same tab later holds reports (phase 3).
 
 ### 7.5 Dashboard (screen 01)
 Trip in progress (map thumbnail, live km), month picker, total km + trips this month, amount claimed, items waiting, history list (date, route, transport, km, status). Primary button "Ajukan Perjalanan Dinas". Entry point: a new tile on Home (builder places it like existing menu tiles).
@@ -164,7 +159,7 @@ Rules:
 ## 8. Phase 2 — Trip
 
 ### 8.1 Trip detail (screen 04)
-Status + approver, dates, transport, km driven vs. route-check limit (progress bar), drives grouped by day (timeline), visits, buttons: **Mulai Perjalanan** (gold, start a drive), **Catat Kunjungan**, **Selesaikan Perjalanan Dinas**. Start disabled until APPROVED unless urgent.
+Status + approver, dates, transport, km driven vs. route-check limit (progress bar), drives grouped by day (timeline), visits, buttons: **Mulai Perjalanan** (gold, start a drive), **Catat Kunjungan**, **Selesaikan Perjalanan Dinas**. Start disabled until APPROVED.
 
 ### 8.2 Drives
 - Start Business Trip = start a drive. One active drive at a time. **Must work with no signal**: the app creates the drive id itself (UUID v4) and queues start, points and end; the server accepts them in order whenever they arrive (§11.4). Start still requires the trip to be startable as of the last sync (`can.start_drive`). A trip has any number of drives (A: one request, many tracked drives).
@@ -241,7 +236,6 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
                   { "code": "MOTORCYCLE", "label": "Motor", "trackable": true, "km_per_litre": 35 },
                   { "code": "COMPANY_CAR", "label": "Mobil kantor", "trackable": true, "km_per_litre": 10 },
                   { "code": "OTHER", "label": "Pesawat/Kereta/Lainnya", "trackable": false } ],
-  "urgent_quota": { "per_month": 2, "remaining": 2 },
   "route_limit_factor": 1.2,
   "allowance": { "level": 2, "level_label": "Staf", "meal_major": 50000, "meal_other": 40000, "pocket": 30000,
                  "lodging_cap": 400000, "overseas_usd": null,
@@ -269,9 +263,9 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
   "local_distance_m": 40000,
   "advance": [ { "category": "MEAL", "days": 3, "rate": null, "amount": null },
                { "category": "TOLL", "days": null, "rate": null, "amount": 450000 } ],
-  "urgent": false, "urgent_reason": null, "submit": true }
+  "submit": true }
 ```
-→ `data`: Trip (below). Errors: urgent quota exhausted, fuel advance with fuel allowance, dates overlapping another active trip.
+→ `data`: Trip (below). Errors: fuel advance with fuel allowance, dates overlapping another active trip.
 
 `PUT myroyaltrip/trips/{id}` (same body; only DRAFT / untouched SUBMITTED) · `POST myroyaltrip/trips/{id}/submit` · `POST myroyaltrip/trips/{id}/cancel {reason}` · `POST myroyaltrip/trips/{id}/finish`
 
@@ -281,7 +275,7 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
 
 Trip:
 ```json
-{ "id": "T-0193", "letter_number": "014/PGA-ST/XII/2026", "status": "APPROVED", "urgent": false,
+{ "id": "T-0193", "letter_number": "014/PGA-ST/XII/2026", "status": "APPROVED",
   "trip_type": "DOMESTIC", "transport": "CAR", "origin": {…}, "destinations": [ … ], "task": "…", "notes": "…",
   "estimate": { "estimate_distance_m": 1600000, "limit_distance_m": 1920000, "duration_s": 81600, "polyline": "…" },
   "advance": { "lines": [ … ], "total": 750000, "paid": true },
@@ -338,7 +332,7 @@ Categories: `LODGING, MEAL, POCKET, FUEL, TOLL, PARKING, OTHER`. `PUT`/`DELETE �
 Flag: `{ "code": "FUEL_OVER_EXPECTED|ODOMETER_MISMATCH|ROUTE_OVER_LIMIT|GPS_GAP|MOCK_LOCATION", "severity": "WARN|INFO", "message": "Liter BBM 210,5 l, perkiraan dari GPS 196,8 l (+7%)", "data": { … } }` — message in Indonesian, ready to show.
 
 ### 11.7 Approvals (approver)
-`GET myroyaltrip/approvals?kind=TRIP|REPORT&status=PENDING&page=1` → items with employee `{name, role, initials}`, trip summary, advance total, estimate, urgent flag, flags.
+`GET myroyaltrip/approvals?kind=TRIP|REPORT&status=PENDING&page=1` → items with employee `{name, role, initials}`, trip summary, advance total, estimate, flags.
 `POST myroyaltrip/approvals/{approval_id}` `{ "action": "APPROVE|REJECT", "note": "…" }` (REJECT needs a note).
 Count for the tab badge: `GET myroyaltrip/approvals/count`.
 
@@ -351,7 +345,7 @@ Uses the existing handler (`firebase_messaging_callbacks.dart`, which routes on 
 `APPROVAL_REQUEST` uses `"route": "/approval"` and opens the Perjalanan Dinas tab. Title/body in Indonesian, set by backend.
 
 ### 11.9 Web admin (backend team, not the app)
-Maintain the rate table (§7.7) and major-city list, number letters, acknowledge, edit advance/expense rates (keep original + edited + editor), record advance paid, review receipts, settle, set urgent quota, km per litre, flag thresholds, route limit factor.
+Maintain the rate table (§7.7) and major-city list, number letters, acknowledge, edit advance/expense rates (keep original + edited + editor), record advance paid, review receipts, settle, km per litre, flag thresholds, route limit factor.
 
 ## 12. App architecture notes
 
@@ -365,10 +359,10 @@ Maintain the rate table (§7.7) and major-city list, number letters, acknowledge
 
 ## 13. Open points left to the builder / backend (decided here unless changed)
 
-- Q1 Start unlocked by Department Head approval alone; HR acknowledgment does not block. (My call — matches "urgent can start before approval".)
+- Q1 Start unlocked by Department Head approval alone; HR acknowledgment does not block. (My call.)
 - Q2 Overseas / non-trackable trips skip phases' GPS parts entirely; report has no fuel checks.
 - Q3 Makan and Uang Saku need no receipt (allowances); everything else does.
-- Q4 Thresholds (fuel +25 %, odometer 15 %, gap 5 min, limit ×1.2, urgent quota 2) are backend settings.
+- Q4 Thresholds (fuel +25 %, odometer 15 %, gap 5 min, limit ×1.2) are backend settings.
 - Q5 Datasering (long secondment) uses the same flow; tracking only for drives the employee starts.
 - Q6 Foreign-currency receipts (Luar Negeri): the employee enters the rupiah amount (as charged or converted) and keeps the receipt photo; HR corrects in web admin if needed. The overseas meal + pocket allowance is shown in USD only and paid by HR (decided 2026-12-14).
 - Q7 Offline drive start is supported (client UUID, §8.2 / §11.4).

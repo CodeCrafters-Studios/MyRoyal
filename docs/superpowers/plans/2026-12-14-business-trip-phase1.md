@@ -176,13 +176,12 @@ test('km and duration', () {
   - `List<TripPlace> offices`, carrying `locationId` via `TripOffice extends TripPlace { int locationId; }`
   - `List<TripType> tripTypes`
   - `List<TransportOption> transports`
-  - `int urgentRemaining`
   - `double routeLimitFactor`
 - `TripEstimate { int routeDistanceM, localDistanceM, estimateDistanceM, limitDistanceM, durationS; String polyline; }`
 - `ApprovalStep { int step; String role; String name; String state; DateTime? at; String? note; }`
 - `TripCan { bool edit, cancel, startDrive, finish, createReport; }`
 - `Trip`:
-  - identity and status: id, letterNumber?, status, urgent, urgentReason?, tripType, transport (code)
+  - identity and status: id, letterNumber?, status, tripType, transport (code)
   - route: origin, destinations, task, notes?
   - `localDistanceM`, `estimate: TripEstimate?`
   - `advanceLines`, `advanceTotal`, `advancePaid`
@@ -190,15 +189,15 @@ test('km and duration', () {
   - `can`
   - `distanceM`
 - `TripListItem`:
-  - from JSON `{id, status, urgent, transport_label, route_label, date_from, date_to, distance_m}`
+  - from JSON `{id, status, transport_label, route_label, date_from, date_to, distance_m}`
   - `route_label` is e.g. `"Kantor → Surabaya → Malang"`
 - `TripPage { List<TripListItem> items; int page; bool hasMore; }`
 - `TripSummary { int tripCount, distanceM, claimedAmount, waitingCount; String? activeTripId; }`
 - `TripApproval`:
-  - from JSON `{approval_id, kind, urgent, employee:{name, role, initials}, trip:{id, route_label, date_from, date_to, transport_label, trip_type_label, task, urgent_reason}, advance_total, estimate:{estimate_distance_m, limit_distance_m}|null}`
-  - fields `approvalId, kind, urgent, employeeName, employeeRole, initials, tripId, routeLabel, dateFrom, dateTo, transportLabel, tripTypeLabel, task, urgentReason?, advanceTotal, estimateM?, limitM?`
+  - from JSON `{approval_id, kind, employee:{name, role, initials}, trip:{id, route_label, date_from, date_to, transport_label, trip_type_label, task}, advance_total, estimate:{estimate_distance_m, limit_distance_m}|null}`
+  - fields `approvalId, kind, employeeName, employeeRole, initials, tripId, routeLabel, dateFrom, dateTo, transportLabel, tripTypeLabel, task, advanceTotal, estimateM?, limitM?`
 - `TripRequest`:
-  - fields: tripType, transport, origin, destinations, task, notes?, localDistanceM?, advance, urgent, urgentReason?, submit
+  - fields: tripType, transport, origin, destinations, task, notes?, localDistanceM?, advance, submit
   - `TripRequestModel.fromEntity(r).toJson()` produces exactly the §11.3 body
   - Dates are `yyyy-MM-dd`.
 - `EstimateRequest { TripPlace origin; List<TripPlace> destinations; String transport; int localDistanceM; }` → JSON `{origin:{lat,lng}, destinations:[{lat,lng}], round_trip:true, transport, local_distance_m}`
@@ -320,14 +319,12 @@ test('fake: submit then approve gives letter number', () async {
     - `destinations` (`List<DestinationDraft>`, where `DestinationDraft { TripPlace? place; DateTime? dateFrom; DateTime? dateTo; String? region; }`, starting with one empty item)
     - `task`, `notes`, `localKm` (`int?`)
     - `advanceEnabled`, `lumps` (`Map<AdvanceCategory, int?>` for `toll` and `fuel` only; meal and pocket money are never typed)
-    - `urgent`, `urgentReason`
   - Members:
     - `bool get canAddDestination` (fewer than 3)
     - `void addDestination()`, `void removeDestination(int i)` (never below 1)
     - `List<TransportOption> get selectableTransports`: when overseas, only `OTHER`; setting `tripType = overseas` forces `transport = 'OTHER'`
     - `bool get needsEstimate`: the transport is `trackable`
     - `List<AdvanceCategory> get advanceCategories`: excludes `fuel` when `hasFuelAllowance`
-    - `bool get urgentAvailable`: `urgentRemaining > 0`
     - `List<AllowanceDay> get allowanceDays`, where `AllowanceDay { DateTime date; String city; int mealRate; int pocketRate; }`:
       - one entry per calendar date across all destinations, inclusive
       - a date shared by two destinations counts once, at the higher meal rate
@@ -356,7 +353,6 @@ test('fake: submit then approve gives letter number', () async {
   | `destination.$i.past` | `Tanggal berangkat sudah lewat` | `dateFrom` before `today` |
   | `destination.$i.order` | `Tujuan harus berurutan sesuai tanggal` | `dateFrom` before the previous destination's `dateFrom` |
   | `task` | `Tugas wajib diisi` | blank after trim |
-  | `urgentReason` | `Alasan mendesak wajib diisi` | `urgent` and blank reason |
   | `advance` | `Isi minimal satu uang muka` | `advanceEnabled` and `advanceTotal == 0` |
 
   - `toRequest` drops advance lines whose amount is 0 and never includes `fuel` when `hasFuelAllowance`. It sends `MEAL` / `POCKET` as `{days}` only, with `rate` and `amount` null, because the backend fills them from the table. It converts `localKm` to metres.
@@ -402,9 +398,8 @@ test('date rules', () { final x = validForm(f());
   x.destinations[0] = DestinationDraft(place: surabaya, dateFrom: DateTime(2026,12,16), dateTo: DateTime(2026,12,16));
   x.addDestination(); x.destinations[1] = DestinationDraft(place: malang, dateFrom: DateTime(2026,12,15), dateTo: DateTime(2026,12,17));
   expect(x.validate()['destination.1.order'], 'Tujuan harus berurutan sesuai tanggal'); });
-test('task and urgent reason required', () { final x = validForm(f())..task = '  '..urgent = true;
-  expect(x.validate(), containsPair('task', 'Tugas wajib diisi'));
-  expect(x.validate(), containsPair('urgentReason', 'Alasan mendesak wajib diisi')); });
+test('task required', () { final x = validForm(f())..task = '  ';
+  expect(x.validate(), containsPair('task', 'Tugas wajib diisi')); });
 test('toRequest matches §11.3 body for the sample', () {
   expect(TripRequestModel.fromEntity(sampleForm(f()).toRequest(submit: true)).toJson(), requestJson); });
 ```
@@ -448,7 +443,7 @@ test('toRequest matches §11.3 body for the sample', () {
   - on failure: keep `form`, set `submitting=false`, show the failure (the HttpService pop-up already shows the server message)
 
 The screens follow Figma 02 and 03 exactly:
-- Form: employee strip; Jenis perjalanan segmented control; Berangkat dari (3-way); destination rail with "Tambah tujuan (maks. 3)"; Kendaraan grid; Tugas; local km with its helper text; Uang muka card with switch, per-category rows and total; Perjalanan mendesak card with "Sisa N kali bulan ini".
+- Form: employee strip; Jenis perjalanan segmented control; Berangkat dari (3-way); destination rail with "Tambah tujuan (maks. 3)"; Kendaraan grid; Tugas; local km with its helper text; Uang muka card with switch, per-category rows and total. No urgent option.
 - Errors show under their fields.
 - Bottom button: "Lihat Rute & Estimasi" when `needsEstimate`, otherwise "Ajukan ke Atasan".
 - Preview: a map with the decoded polyline (decode Google's encoded polyline in `trip_format.dart`, `List<LatLng> decodePolyline(String)`, with its own test); Rute pulang-pergi, Perjalanan lokal, Waktu tempuh, Total estimasi, Batas wajar rute (+20%); Uang muka diminta; "Ajukan ke Atasan".
@@ -480,7 +475,7 @@ test('decodePolyline', () { expect(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@')
 - Create: `presentation/controllers/trip_detail_controller.dart`
 - Create: `presentation/views/trip_detail_view.dart`
 - Create: `presentation/views/trip_pdf_view.dart`
-- Create: `presentation/views/components/trip_status_label.dart` (dot + text from `StatusTone`, colours green / red / urgent / gold from `colors.dart`)
+- Create: `presentation/views/components/trip_status_label.dart` (dot + text from `StatusTone`, colours green / red / gold from `colors.dart`)
 - Modify: routes, adding `BUSINESS_TRIP_DETAIL = '/business-trip/detail'` and `BUSINESS_TRIP_PDF = '/business-trip/pdf'`
 - Test: `test/business_trip/trip_detail_view_test.dart`
 
@@ -582,9 +577,8 @@ testWidgets('list renders route and status', … → find.text('Kantor → Surab
 
 Card (Figma 07):
 - avatar initials, name and role
-- status label "Diajukan", or "Mendesak · sudah jalan" (urgent tone) when urgent
+- status label "Diajukan"
 - route and dates · transport · trip type
-- urgent reason quote
 - grey key-value block: Tugas, Estimasi · batas wajar (only when estimate is present), Uang muka
 - Tolak (red outline) and Setujui (primary)
 
@@ -598,7 +592,7 @@ test('double approve sends one request', () async { final c = controllerWith(cou
 test('reject needs note', () async { expect(await c.reject('A-1', '  '), isFalse); expect(countingRepo.actCalls, 0); });
 testWidgets('leave tab unchanged and first', … pump ApprovalView with existing ApprovalController fakes →
   expect(find.text('Cuti & Izin'), findsOneWidget); expect(find.byType(AllApprovalRequestView), findsOneWidget));
-testWidgets('trip tab shows urgent card', … tap 'Perjalanan Dinas' → find.text('Mendesak · sudah jalan'));
+testWidgets('trip tab shows request card', … tap 'Perjalanan Dinas' → find.text('Kantor → Bandung → Cirebon'));
 ```
 
 - [ ] **Step 2:** Run `flutter test test/business_trip/trip_approval_test.dart` and expect FAIL.
