@@ -1,0 +1,350 @@
+# Perjalanan Dinas (Business Trip) — Design
+
+Date: 2026-12-14 · Status: draft for approval · App: MyRoyal (Flutter, GetX, clean-architecture modules)
+Figma: https://www.figma.com/design/hFikiSdJ7uR0oee5Wlh1e1/MyRoyal (page "Business Trip")
+
+## 1. Intent
+
+Today a business trip runs on two paper/Excel forms:
+
+- **F-HGA-18 Surat Tugas Dinas** (before the trip): who, grade, department, trip type, up to 3 destination cities with dates, task, cash advance (meal, pocket, toll, fuel), signed by the employee, approved by the Department Head, acknowledged by HRD & PGA. HR then numbers it (`…/PGA-ST/…/20…`) and arranges lodging and transport.
+- **F-HRD-08 Laporan Biaya Perjalanan Dinas** (after the trip): lodging, meal and pocket money (days × rate), fuel, toll, parking, other; every cost needs a receipt; a visit log per day (customer/city, visit result, fuel fill-ups with odometer start/end, litres, price); approval chain per business unit (ACA / RAS / BM / CAM); advance settlement (spent vs. kas bon).
+
+MyRoyal replaces both forms end to end, in three phases, and adds GPS tracking of driven trips. Fuel is still reimbursed **from receipts** (the current policy); GPS is the **check** that today is missing — it shows whether the litres and odometer readings claimed fit the distance actually driven.
+
+Success: an employee never touches the paper forms; HR receives the same information (and the same two documents as PDF) through the web admin; approvers see flagged claims instead of checking receipts by hand.
+
+## 2. Goals, non-goals, anti-goals
+
+Goals
+- Request a trip in advance (Surat Tugas) with cash advance, approved in the app.
+- Urgent trips can start before approval.
+- Track each driven leg with GPS (route, km, duration, stops), reliably with the screen locked.
+- Log visits (customer, result) during the trip — replaces "Laporan Kunjungan".
+- File the expense report with receipt photos; settle the cash advance.
+- Flag implausible fuel claims and route deviations for the approver.
+- Dashboard: totals this month, trip in progress, history. Strava-like trip summary.
+- Backend produces both forms as PDF, in today's layout.
+
+Non-goals (this design)
+- HR screens in the app. HR works in the **web admin** (built by the backend team): issue letter numbers, acknowledge, arrange lodging/transport, correct rates, check receipts, mark advances paid/settled.
+- Rate tables by grade/destination. Allowance rates are typed by the employee (HR can correct in web admin). Stored per line so a rate table can be added later.
+- Booking flights/hotels, paying anyone, payroll integration.
+- Paying fuel by km × rate (rejected: policy stays receipt-based).
+- Live tracking of employees by managers.
+
+Anti-goals (would make this a failure even if it works)
+- Tracking that silently stops on Samsung phones → claims flagged unfairly.
+- Location tracked outside an active drive (privacy).
+- More typing than the paper forms.
+- A screen that looks auto-generated and unlike the rest of MyRoyal.
+
+## 3. Roles
+
+| Role | Where | Does |
+|---|---|---|
+| Employee | App | Requests trip, takes cash advance, starts/ends drives, logs visits, files expenses + receipts, submits report |
+| Approver | App (Approval tab, new "Perjalanan Dinas" tab beside Cuti / Izin) | Approves/rejects trip requests, urgent trips, reports; sees flags |
+| HR / PGA | Web admin (backend team) | Numbers the letter, acknowledges, arranges lodging/transport, edits rates, reviews receipts, pays advance, settles |
+
+Who approves which step is resolved by the **backend** (it already knows reporting lines for leave approval; the report's chain varies by business unit). The app only shows the steps the backend returns.
+
+## 4. Approaches considered
+
+Tracking engine (the decision with the most risk):
+
+- **A. `geolocator` (already in the app) + Android foreground service / iOS background location, points buffered on device, uploaded in batches. Free.** Most native work; Samsung battery killers are the risk. **Chosen**, behind one swappable `TripTracker` interface, and **proven first with a spike on the SM-A336E** (2-hour drive, screen locked, app swiped from recents, phone reboot).
+  **Spike pass criteria** (builder's calls, recorded): on the SM-A336E, a ≥ 2-hour drive with the screen locked from start to end; (1) no gap > 2 min while moving; (2) GPS km within ±3 % of the car's odometer; (3) the drive keeps recording after the app is swiped from recents; (4) after a phone reboot, the drive **resumes when the app is next opened** and the gap is flagged — automatic restart after reboot is *not* required. Fail on (1)–(3) → switch to B.
+- B. Transistor `flutter_background_geolocation`, ~USD 500 one-time (unconfirmed). Most reliable, least code. **Fallback** if the spike fails — only the tracker implementation changes.
+- C. OpenStreetMap + self-hosted OSRM. Free per request but a server to run and weaker Indonesian travel times. Rejected.
+
+Fuel payment:
+- **Receipts, GPS as check — chosen** (keeps policy).
+- GPS km × rate — rejected (policy change).
+- Lower of the two — rejected (still needs receipts, strictest UX).
+
+Scope: **whole process in phases — chosen**; mileage-only rejected because employees would still fill the paper forms.
+
+PDFs: generated by the **backend** (HR's web admin needs the same documents); the app only displays them (`flutter_cached_pdfview` is already in the app).
+
+Maps: Google Maps SDK for display (free, already used, key in AndroidManifest). Route estimate via Google Routes API **called by the backend** (key stays off the phone; 10,000 free requests/month, then USD 5 / 1,000).
+
+## 5. Phases
+
+1. **Surat Tugas** — request, cash advance, approval, letter number + PDF, dashboard, reminders.
+2. **Trip** — Start Business Trip, GPS drives, visits log, trip detail, active drive, trip summary.
+3. **Laporan Biaya** — expenses with receipts, fuel fill-ups, flags, settlement, report approval + PDF.
+
+Each phase ships on its own; phase 2 requires the tracking spike to pass first.
+
+**Platforms (decided 2026-12-14):** phases 1 and 3 ship on Android and iOS. Phase 2 GPS tracking ships on **Android first**; on iOS the trip flow works without tracking (Start/End still records times, visits and fuel receipts; no GPS checks) until iOS "Always" location is validated on a device and passes App Store review. The `TripTracker` interface has a no-op iOS implementation until then.
+
+**Still open:** who approves the ≈ USD 500 Transistor licence if the spike fails (needed before phase 2 starts).
+
+## 6. Lifecycle
+
+Trip status (one value, shown in Indonesian):
+
+```
+DRAFT ──submit──▶ SUBMITTED ──approve──▶ APPROVED ──start first drive──▶ IN_PROGRESS ──finish──▶ COMPLETED
+   │                  │ reject▶ REJECTED                                       (auto-finish: day after end date, after reminder)
+   └─cancel▶ CANCELLED (from DRAFT / SUBMITTED / APPROVED)
+
+Urgent: DRAFT ──submit urgent──▶ SUBMITTED (urgent) ── Start allowed immediately ──▶ IN_PROGRESS
+         if later rejected: trip keeps its record, report cannot be submitted (status REJECTED, tracking stops).
+
+COMPLETED ──report submitted──▶ REPORT_SUBMITTED ──approved──▶ REPORT_APPROVED ──HR settles──▶ SETTLED
+                                        │ returned▶ REPORT_RETURNED (employee edits, resubmits)
+```
+
+Indonesian labels: Draft · Diajukan · Disetujui · Berjalan · Selesai · Laporan diajukan · Laporan dikembalikan · Laporan disetujui · Lunas · Ditolak · Dibatalkan.
+
+`APPROVED` = all **approval** steps returned by the backend for the request are done (the Department Head). HR's "acknowledged" + letter number happen in parallel and do **not** block Start (decision: builder's call recorded here; see §13 Q1).
+
+Urgent quota: configurable on backend (default 2 per employee per month).
+
+## 7. Phase 1 — Surat Tugas
+
+### 7.1 Request form (screen 02)
+Fields (maps to F-HGA-18 Rev-1):
+- Name, position/grade, department — read-only from profile.
+- **Trip type**: Dalam Negeri / Luar Negeri / Datasering.
+- **Transport**: Mobil pribadi · Motor · Mobil kantor · Pesawat/Kereta/Lainnya. GPS tracking is offered only for the first three. Luar Negeri forces "Pesawat/Kereta/Lainnya".
+- **Origin**: Rumah (profile home address) / Kantor (employee's office from the attendance location list) / Lokasi lain (Places search).
+- **Destinations**: 1–3 cities/places, each with departure and return date (form allows 3). Ordered.
+- **Task** (Tugas, required), **Purpose detail**, **Notes**.
+- **Estimated local travel (km)**, optional — driving around the destination.
+- **Cash advance** (optional section): Uang Makan, Uang Saku, Uang Tol, Uang Bensin — each `days × rate` or a lump amount; Uang Bensin hidden when the profile says the employee has a fuel allowance (Tunjangan BBM). Total shown.
+- **Urgent** switch + required reason; shows remaining quota.
+
+### 7.2 Route preview (screen 03) — driven trips only
+Backend estimate for origin → dest 1 → … → dest n → origin (round trip). Shows map, round-trip km, local km, total estimate, travel time, and the **route-check limit = estimate × 1.2** ("Batas wajar"). No money estimate for fuel (receipts decide). Shows cash-advance total if requested. Button: "Ajukan ke Atasan".
+
+### 7.3 After submit
+- Trip detail shows the approval steps from backend (name, role, state, time).
+- When HR numbers the letter, the trip shows "No. Surat Tugas" and "Lihat Surat Tugas (PDF)".
+- Edit allowed in DRAFT and SUBMITTED-not-yet-acted-on; cancel allowed until IN_PROGRESS.
+
+### 7.4 Approver (screen 07)
+The current Approval screen (`approval_view.dart`) has no tabs — one search box and one list of leave approvals. It gets a tab bar: **"Cuti & Izin"** (today's list and controller, unchanged) and **"Perjalanan Dinas"** (new, its own controller) with a count badge. Leave approval behaviour must not change. Card: avatar initials, name, role, status label, route, dates, transport, task, cash advance total, estimate + limit; urgent cards marked "Mendesak · sudah jalan". Approve / Reject (reject needs a note). Same tab later holds reports (phase 3).
+
+### 7.5 Dashboard (screen 01)
+Trip in progress (map thumbnail, live km), month picker, total km + trips this month, amount claimed, items waiting, history list (date, route, transport, km, status). Primary button "Ajukan Perjalanan Dinas". Entry point: a new tile on Home (builder places it like existing menu tiles).
+
+### 7.6 Reminders (local notifications; app already has `flutter_local_notifications`)
+- H-1 and on the morning of departure if not started.
+- Drive running > 14 h (forgot to end?).
+- Day after end date: "Selesaikan perjalanan" (auto-finish next day).
+- 3 days after COMPLETED with no report submitted.
+- Push (backend → FCM, already in app) for approval results and approver requests.
+
+## 8. Phase 2 — Trip
+
+### 8.1 Trip detail (screen 04)
+Status + approver, dates, transport, km driven vs. route-check limit (progress bar), drives grouped by day (timeline), visits, buttons: **Mulai Perjalanan** (gold, start a drive), **Catat Kunjungan**, **Selesaikan Perjalanan Dinas**. Start disabled until APPROVED unless urgent.
+
+### 8.2 Drives
+- Start Business Trip = start a drive. One active drive at a time. **Must work with no signal**: the app creates the drive id itself (UUID v4) and queues start, points and end; the server accepts them in order whenever they arrive (§11.4). Start still requires the trip to be startable as of the last sync (`can.start_drive`). A trip has any number of drives (A: one request, many tracked drives).
+- While driving: Android foreground service + persistent notification "Perjalanan dinas berjalan · 214,6 km · 3 j 12 m"; iOS "Always" location with background updates.
+- Sampling: distance filter 25 m, max interval 10 s while moving; when stationary > 3 min, reduce to one fix per 60 s and record a **stop** (≥ 5 min at < 100 m radius).
+- Each point: `seq, t, lat, lng, accuracy_m, speed_mps, heading, is_mock`. Points with accuracy > 50 m are kept but not used for distance.
+- Buffered in local storage (survives kill/reboot); uploaded every 60 s or 100 points, idempotent by `seq`. On restart the app resumes the active drive and reports the gap.
+- End drive: hold-to-end button (no accidental taps).
+- App-side km is a live preview only; **backend computes official km** (filtered points, optionally Snap to Roads; gaps filled with straight-line distance and flagged).
+- Mock-location (`isMocked`) points → flag.
+
+### 8.3 Active drive (screen 05)
+Full-screen map, planned route dashed, driven route solid, current position, GPS quality chip, navy panel: km, duration, stops, avg speed, km left before limit, note about not closing the app, hold-to-end.
+
+### 8.4 Visits (Laporan Kunjungan)
+"Catat Kunjungan" during a drive stop or any time: date (default today), customer / exhibition / city (free text, later a customer list), result/purpose (text), location auto-attached if available. Shown in trip detail and on the report.
+
+### 8.5 Trip summary (screen 06)
+Map (planned dashed vs. driven), title, dates, transport, number of drives; figures: GPS km, drive time, stops; route check bar (estimate, limit, actual); flags (GPS gaps, mock location, over limit with "Tambah alasan"); drive list. Entry to phase 3: "Buat Laporan Biaya".
+
+## 9. Phase 3 — Laporan Biaya
+
+### 9.1 Expense lines (maps to F-HRD-08 Rev-1)
+| Category | Input |
+|---|---|
+| Penginapan | days × rate (+ receipt) |
+| Makan | days × rate |
+| Uang Saku | days × rate |
+| Bensin | one line **per fill-up**: date, litres, price total, odometer reading, receipt photo (required) |
+| Tol | amount, receipt (e-toll statement screenshot allowed) |
+| Parkir | amount, receipt |
+| Lain-lain | description, amount, receipt |
+
+Receipt: camera or gallery, using the existing document scanner (`google_mlkit_document_scanner`); text recognition (`google_mlkit_text_recognition`, already used for KTP) pre-fills the amount and litres when it can — always editable. Every line except Makan / Uang Saku needs a receipt (HR's rule: "seluruh pengeluaran harus disertakan dengan bon/bukti"; Makan/Saku are allowances — builder's call, see §13 Q3).
+
+### 9.2 Checks (computed by backend, shown to employee and approver as flags — never blocking)
+- **Fuel vs. GPS**: expected litres = GPS km ÷ consumption(vehicle type). Flag when claimed litres > expected × 1.25. Consumption defaults (HR-configurable): car 10 km/l, motorcycle 35 km/l, company car 10 km/l.
+- **Odometer vs. GPS**: km between first and last odometer reading vs. GPS km of the trip's drives; flag when differing by > 15 %.
+- **Route over limit**: GPS km > estimate × 1.2 → employee must give a reason before submitting.
+- **GPS gaps** (> 5 min without fixes while driving) and **mock location**.
+- **Fuel line for an employee with fuel allowance** → blocked by the form (not a flag).
+
+### 9.3 Settlement
+Report shows: total spent, cash advance received (from HR, set in web admin), **Lebih / (Kurang) Kas Bon** = advance − spent (positive: employee returns money; negative: company pays). HR marks SETTLED in web admin.
+
+### 9.4 Report approval
+Chain from backend per business unit (e.g. Atasan → ASM/BM/NSM/GM/Direksi), then HRD acknowledges in web admin. Approver may approve, reject, or return with a note (REPORT_RETURNED). Backend renders F-HRD-08-style PDF.
+
+## 10. Screens (Figma)
+
+Figma is updated by Claude in this design effort; each phase's screens are finished in Figma before that phase is implemented (02–04, 07 before phase 1; 05–06, 08 before phase 2; 09–12 before phase 3). Existing frames 01–07 were drawn before the paper forms were read. Required updates:
+- 02 Request form: add trip type, transport incl. "Pesawat/Kereta", up to 3 destinations with dates, task, cash-advance section; remove "Tarif Rp 1.500/km".
+- 03 Route preview: drop "Perkiraan klaim"; show limit as route check; show cash advance total.
+- 04 Trip detail: approval steps, letter number + PDF link, visits, "Catat Kunjungan".
+- 06 Summary: replace payout card with checks (GPS km / odometer km / litres) and "Buat Laporan Biaya".
+- 07 Approval: add cash advance and task to cards; report cards with flags.
+- New: 08 Visit log entry, 09 Expense report, 10 Add expense / fuel fill-up with receipt, 11 Report review for approver, 12 PDF viewer.
+Visual rules (match the app, avoid generic AI look): tokens from `lib/base/design/colors.dart`, Montserrat type scale from `styles.dart`, navy gradient app bar, 12 px radius controls, 14 px radius cards with the app's double soft shadow, Material rounded icons, status as dot + text, Bahasa Indonesia copy, realistic data, no emoji, no decorative gradients beyond the app bar.
+
+## 11. API contract
+
+**Status: proposal from the app side, not yet agreed with the backend team.** The app is built mock-first behind its repository interfaces (fake data source returning these shapes); each phase starts with a contract sign-off with the backend team, and changes are written back into this section.
+
+Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer token, JSON, snake_case, envelope `{ "code": 200, "message": "...", "data": ... }`; `code != 200` = error with message shown to the user). Prefix: `myroyaltrip/`. Times ISO-8601 with offset (`+07:00`). Distances in metres (integer), durations in seconds, money in rupiah (integer). IDs are strings.
+
+### 11.1 Reference data
+`GET myroyaltrip/form_data`
+```json
+{ "employee": { "name": "Budi Santoso", "grade": "Staff 3", "department": "Service", "business_unit": "RAS",
+                "has_fuel_allowance": false, "home_address": { "label": "Rumah", "address": "…", "lat": -6.2, "lng": 106.8 } },
+  "offices": [ { "location_id": 12, "name": "Royal Corp HQ", "address": "…", "lat": -6.22, "lng": 106.82 } ],
+  "trip_types": ["DOMESTIC","OVERSEAS","SECONDMENT"],
+  "transports": [ { "code": "CAR", "label": "Mobil pribadi", "trackable": true, "km_per_litre": 10 },
+                  { "code": "MOTORCYCLE", "label": "Motor", "trackable": true, "km_per_litre": 35 },
+                  { "code": "COMPANY_CAR", "label": "Mobil kantor", "trackable": true, "km_per_litre": 10 },
+                  { "code": "OTHER", "label": "Pesawat/Kereta/Lainnya", "trackable": false } ],
+  "urgent_quota": { "per_month": 2, "remaining": 2 },
+  "route_limit_factor": 1.2 }
+```
+
+### 11.2 Estimate
+`POST myroyaltrip/estimate`
+```json
+{ "origin": { "lat": -6.22, "lng": 106.82 }, "destinations": [ { "lat": -7.32, "lng": 112.77 } ],
+  "round_trip": true, "transport": "CAR", "local_distance_m": 40000 }
+```
+→ `data`: `{ "route_distance_m": 1560000, "local_distance_m": 40000, "estimate_distance_m": 1600000, "limit_distance_m": 1920000, "duration_s": 81600, "polyline": "<encoded>" }`
+
+### 11.3 Trips
+`POST myroyaltrip/trips` (create; `"submit": false` saves DRAFT)
+```json
+{ "trip_type": "DOMESTIC", "transport": "CAR",
+  "origin": { "kind": "OFFICE", "location_id": 12, "label": "Royal Corp HQ", "address": "…", "lat": -6.22, "lng": 106.82 },
+  "destinations": [ { "order": 1, "label": "PT Sinar Rungkut Abadi", "city": "Surabaya", "address": "…", "lat": -7.32, "lng": 112.77,
+                      "date_from": "2026-12-15", "date_to": "2026-12-17" } ],
+  "task": "Presentasi proposal & survei gudang klien", "notes": "Menginap di Hotel Santika Gubeng",
+  "local_distance_m": 40000,
+  "advance": [ { "category": "MEAL", "days": 3, "rate": 100000, "amount": 300000 },
+               { "category": "TOLL", "days": null, "rate": null, "amount": 450000 } ],
+  "urgent": false, "urgent_reason": null, "submit": true }
+```
+→ `data`: Trip (below). Errors: urgent quota exhausted, fuel advance with fuel allowance, dates overlapping another active trip.
+
+`PUT myroyaltrip/trips/{id}` (same body; only DRAFT / untouched SUBMITTED) · `POST myroyaltrip/trips/{id}/submit` · `POST myroyaltrip/trips/{id}/cancel {reason}` · `POST myroyaltrip/trips/{id}/finish`
+
+`GET myroyaltrip/trips?month=2026-12&status=IN_PROGRESS&page=1` → `{ items: [TripListItem], page, has_more }`
+`GET myroyaltrip/trips/{id}` → Trip
+`GET myroyaltrip/summary?month=2026-12` → `{ "trip_count": 6, "distance_m": 1842000, "claimed_amount": 2763000, "waiting_count": 1, "active_trip_id": "T-0193" }`
+
+Trip:
+```json
+{ "id": "T-0193", "letter_number": "014/PGA-ST/XII/2026", "status": "APPROVED", "urgent": false,
+  "trip_type": "DOMESTIC", "transport": "CAR", "origin": {…}, "destinations": [ … ], "task": "…", "notes": "…",
+  "estimate": { "estimate_distance_m": 1600000, "limit_distance_m": 1920000, "duration_s": 81600, "polyline": "…" },
+  "advance": { "lines": [ … ], "total": 750000, "paid": true },
+  "approvals": [ { "step": 1, "role": "Department Head", "name": "Rina Kartika", "state": "APPROVED", "at": "2026-12-10T09:12:00+07:00", "note": null } ],
+  "hr_acknowledged_at": "2026-12-10T13:00:00+07:00",
+  "drives": [ Drive ], "visits": [ Visit ],
+  "distance_m": 804000, "flags": [ Flag ],
+  "letter_pdf_url": "https://…/014-PGA-ST.pdf", "report": Report|null,
+  "can": { "edit": false, "cancel": true, "start_drive": true, "finish": true, "create_report": false } }
+```
+`can` is computed by the backend so the app never re-implements the rules.
+
+### 11.4 Drives & points
+`PUT myroyaltrip/trips/{id}/drives/{drive_id}` (drive_id = client UUID; idempotent — repeating it returns the same Drive) `{ "started_at": "…", "lat": …, "lng": …, "device": { "os": "android", "model": "SM-A336E", "app_version": "1.6.2" } }` → Drive. Error if a *different* drive of this employee is still open. Points or end received before the start are held until the start arrives.
+
+`POST myroyaltrip/drives/{drive_id}/points`
+```json
+{ "points": [ { "seq": 1041, "t": "2026-12-15T08:12:10+07:00", "lat": -6.3011, "lng": 107.1503,
+                "accuracy_m": 6.0, "speed_mps": 22.4, "heading": 81, "is_mock": false } ] }
+```
+→ `{ "accepted_up_to_seq": 1140 }`. Idempotent: duplicates ignored. Max 500 points per call.
+
+`POST myroyaltrip/drives/{drive_id}/end` `{ "ended_at": "…", "lat": …, "lng": …, "client_distance_m": 214600, "last_seq": 1388 }` → Drive with official `distance_m` (may arrive later; `processing: true` until done).
+
+Drive: `{ "id", "trip_id", "started_at", "ended_at", "distance_m", "duration_s", "stops": [ { "lat","lng","from","to" } ], "gaps": [ { "from","to","filled_distance_m" } ], "polyline", "processing": false }`
+
+### 11.5 Visits
+`POST myroyaltrip/trips/{id}/visits` `{ "date": "2026-12-15", "place": "PT Sinar Rungkut Abadi", "result": "Presentasi proposal, klien minta revisi harga", "lat": …, "lng": …, "drive_id": "D-77" }` · `PUT …/visits/{visit_id}` · `DELETE …/visits/{visit_id}`
+
+### 11.6 Report (phase 3)
+`POST myroyaltrip/uploads` (multipart `file`, `kind=RECEIPT`) → `{ "upload_id": "U-901", "url": "…" }`
+
+`POST myroyaltrip/trips/{id}/expenses`
+```json
+{ "category": "FUEL", "date": "2026-12-15", "amount": 350000, "description": null,
+  "days": null, "rate": null,
+  "fuel": { "litres": 35.0, "odometer_km": 48210 },
+  "receipt_upload_id": "U-901" }
+```
+Categories: `LODGING, MEAL, POCKET, FUEL, TOLL, PARKING, OTHER`. `PUT`/`DELETE …/expenses/{expense_id}` while the report is editable.
+
+`POST myroyaltrip/trips/{id}/route_reason` `{ "reason": "Tol Cipali ditutup di km 140, putar lewat Subang." }`
+
+`GET myroyaltrip/trips/{id}/report` → Report
+```json
+{ "status": "DRAFT", "lines": [ Expense ], "totals": { "LODGING": 1200000, "FUEL": 1450000, "…": 0, "total": 3420000 },
+  "advance_total": 750000, "balance": -2670000,
+  "checks": { "gps_distance_m": 1968000, "odometer_distance_km": 1990, "claimed_litres": 210.5, "expected_litres": 196.8 },
+  "flags": [ Flag ], "approvals": [ … ], "report_pdf_url": null,
+  "can": { "edit": true, "submit": false }, "blocking": [ "ROUTE_REASON_REQUIRED" ] }
+```
+`POST myroyaltrip/trips/{id}/report/submit`
+
+Flag: `{ "code": "FUEL_OVER_EXPECTED|ODOMETER_MISMATCH|ROUTE_OVER_LIMIT|GPS_GAP|MOCK_LOCATION", "severity": "WARN|INFO", "message": "Liter BBM 210,5 l, perkiraan dari GPS 196,8 l (+7%)", "data": { … } }` — message in Indonesian, ready to show.
+
+### 11.7 Approvals (approver)
+`GET myroyaltrip/approvals?kind=TRIP|REPORT&status=PENDING&page=1` → items with employee `{name, role, initials}`, trip summary, advance total, estimate, urgent flag, flags.
+`POST myroyaltrip/approvals/{approval_id}` `{ "action": "APPROVE|REJECT|RETURN", "note": "…" }` (RETURN only for reports; REJECT/RETURN need a note).
+Count for the tab badge: `GET myroyaltrip/approvals/count`.
+
+### 11.8 Push notifications (FCM)
+Uses the existing handler (`firebase_messaging_callbacks.dart`, which routes on `data.route`). Data payload:
+```json
+{ "route": "/business-trip/detail", "type": "TRIP_APPROVED|TRIP_REJECTED|REPORT_RETURNED|REPORT_APPROVED|SETTLED|APPROVAL_REQUEST",
+  "trip_id": "T-0193", "approval_id": "A-551" }
+```
+`APPROVAL_REQUEST` uses `"route": "/approval"` and opens the Perjalanan Dinas tab. Title/body in Indonesian, set by backend.
+
+### 11.9 Web admin (backend team, not the app)
+Number letters, acknowledge, edit advance/expense rates (keep original + edited + editor), record advance paid, review receipts, settle, set urgent quota, km per litre, flag thresholds, route limit factor.
+
+## 12. App architecture notes
+
+- New module `lib/app/modules/business_trip/` with `data / domain / presentation` like `attendance` and `leave_summary`; approver tab added to `approval` module.
+- `TripTracker` interface (start, stop, stream of points, resume) with `GeolocatorTripTracker` now; `TransistorTripTracker` if the spike fails.
+- Local buffer: a small SQLite/Hive store for unsent points and the active drive (pick what the project already uses; builder's call).
+- Android: foreground service type `location`, `ACCESS_BACKGROUND_LOCATION` requested only when the first drive starts, with an in-app explanation screen; battery-optimisation exemption prompt on Samsung.
+- iOS: `NSLocationAlwaysAndWhenInUseUsageDescription`, `UIBackgroundModes: location`; App Store review note + demo video.
+- Home widget: out of scope here (possible later: active drive card).
+- Tests: unit tests for status rules UI mapping, buffer/upload idempotency, resume after kill; widget tests for form validation (dates, max 3 destinations, fuel advance hidden with allowance).
+
+## 13. Open points left to the builder / backend (decided here unless changed)
+
+- Q1 Start unlocked by Department Head approval alone; HR acknowledgment does not block. (My call — matches "urgent can start before approval".)
+- Q2 Overseas / non-trackable trips skip phases' GPS parts entirely; report has no fuel checks.
+- Q3 Makan and Uang Saku need no receipt (allowances); everything else does.
+- Q4 Thresholds (fuel +25 %, odometer 15 %, gap 5 min, limit ×1.2, urgent quota 2) are backend settings.
+- Q5 Datasering (long secondment) uses the same flow; tracking only for drives the employee starts.
+- Q6 Foreign-currency receipts (Luar Negeri): the employee enters the rupiah amount (as charged or converted) and keeps the receipt photo; HR corrects in web admin if needed. No currency fields in the app for now.
+- Q7 Offline drive start is supported (client UUID, §8.2 / §11.4).
+
+## 14. Cost (approx., 400 trips / month)
+
+Map display free; route estimates within Google's free 10,000 / month; Snap to Roads optional (≈ USD 0–100 / month; can be replaced by backend filtering); point storage < 100 MB / month; optional Transistor licence ≈ USD 500 one-time only if the spike fails.
