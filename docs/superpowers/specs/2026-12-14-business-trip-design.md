@@ -28,7 +28,8 @@ Goals
 
 Non-goals (this design)
 - HR screens in the app. HR works in the **web admin** (built by the backend team): issue letter numbers, acknowledge, arrange lodging/transport, correct rates, check receipts, mark advances paid/settled.
-- Rate tables by grade/destination. Allowance rates are typed by the employee (HR can correct in web admin). Stored per line so a rate table can be added later.
+- Typing allowance rates. Rates are **fixed by HR's "Tabel Perjalanan Dinas" (Rev-2)** — see §7.7; HR maintains the table in the web admin.
+- Converting overseas allowances to rupiah. They are shown in USD and HR pays them outside the app (decided 2026-12-14).
 - Booking flights/hotels, paying anyone, payroll integration.
 - Paying fuel by km × rate (rejected: policy stays receipt-based).
 - Live tracking of employees by managers.
@@ -47,7 +48,7 @@ Anti-goals (would make this a failure even if it works)
 | Approver | App (Approval tab, new "Perjalanan Dinas" tab beside Cuti / Izin) | Approves/rejects trip requests, urgent trips, reports; sees flags |
 | HR / PGA | Web admin (backend team) | Numbers the letter, acknowledges, arranges lodging/transport, edits rates, reviews receipts, pays advance, settles |
 
-Who approves which step is resolved by the **backend** (it already knows reporting lines for leave approval; the report's chain varies by business unit). The app only shows the steps the backend returns.
+Who approves which step is resolved by the **backend** (it already knows reporting lines for leave approval; the report's chain varies by business unit). The app only shows the steps the backend returns. Report checking by Personalia follows the employee's location (HR table notes 4–7): RAS Pusat, CAM Pusat, CAM Bandung → Personalia Pusat; Tangerang (ACA Foam, ACA Mattress) → Personalia ACA; Surabaya (Bestari Pusat, CAM Surabaya) → Personalia Bestari; branches → the branch's GA/Personalia.
 
 ## 4. Approaches considered
 
@@ -114,7 +115,8 @@ Fields (maps to F-HGA-18 Rev-1):
 - **Destinations**: 1–3 cities/places, each with departure and return date (form allows 3). Ordered.
 - **Task** (Tugas, required), **Purpose detail**, **Notes**.
 - **Estimated local travel (km)**, optional — driving around the destination.
-- **Cash advance** (optional section): Uang Makan, Uang Saku, Uang Tol, Uang Bensin — each `days × rate` or a lump amount; Uang Bensin hidden when the profile says the employee has a fuel allowance (Tunjangan BBM). Total shown.
+- **Cash advance** (optional section): Uang Makan and Uang Saku are **computed, not typed** — days × the HR rate for the employee's level and each day's city (§7.7), shown with the breakdown. Uang Tol and Uang Bensin are typed lump amounts; Uang Bensin hidden when the profile says the employee has a fuel allowance (Tunjangan BBM). Total shown. Luar Negeri: no rupiah meal/pocket lines; the form shows the USD allowance per day and total instead ("Dibayar HR dalam USD").
+- **Travel class** (Pesawat/Kereta/Lainnya): the form shows the class the employee's level allows (on bill, booked by HR).
 - **Urgent** switch + required reason; shows remaining quota.
 
 ### 7.2 Route preview (screen 03) — driven trips only
@@ -137,6 +139,27 @@ Trip in progress (map thumbnail, live km), month picker, total km + trips this m
 - Day after end date: "Selesaikan perjalanan" (auto-finish next day).
 - 3 days after COMPLETED with no report submitted.
 - Push (backend → FCM, already in app) for approval results and approver requests.
+
+### 7.7 Allowance rates (HR "Tabel Perjalanan Dinas", Rev-2)
+
+| Level | Titles | Meal, major city | Meal, other city | Pocket (domestic) | Overseas meal + pocket / day | Lodging cap / night | Land transport | Air |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Operator / Admin | 30.000 | 30.000 | 20.000 | — | 100.000 | Travel / Bis AC / KA Bisnis | Ekonomi |
+| 2 | Staf / GL / Sales / Sales Counter / Unit Leader / Ka. Depo | 50.000 | 40.000 | 30.000 | — | 400.000 | Travel / Bis AC / KA Bisnis | Ekonomi |
+| 3 | Unit Head / ASM / Supervisor | 50.000 | 40.000 | 35.000 | — | 400.000 | Travel / Bis AC / KA Eksekutif | Ekonomi |
+| 4 | Section Head / BM | 60.000 | 50.000 | 40.000 | USD 50 Asia (excl. Japan) · USD 70 Japan, Europe, USA | 500.000 | Travel / Bis AC / KA Eksekutif | Ekonomi |
+| 5 | Department Head / NSM | 60.000 | 50.000 | 45.000 | USD 50 · USD 70 | 550.000 | Travel / Bis AC / KA Eksekutif | Ekonomi |
+| 6 | GM / Advisor | 60.000 | 50.000 | 50.000 | USD 50 · USD 70 | 600.000 | Travel / Bis AC / KA Eksekutif | Ekonomi |
+
+Major cities: Jakarta, Tangerang, Medan, Batam, Surabaya, Makassar, Pekanbaru, Bali, Kupang, Balikpapan, Palu, Lombok.
+
+Rules:
+- The employee's level comes from the backend (mapped from position); the app never asks.
+- Days are counted per calendar date, inclusive. A date shared by two destinations (leave one, arrive at the next) counts once, at the **higher** rate (builder's call).
+- Lodging: actual receipt per night, reimbursed up to the cap; above the cap the line shows "Melebihi plafon · dibayar Rp …" (not blocked).
+- Same-city trips (destination in the origin's city): branch to branch in the same city → no meal or pocket money (note 2). Supporting/operational staff on a same-city trip over 4 hours → meal Rp 30.000, no pocket money (note 1), claimed in the report when the trip times show > 4 h. Branch to Head Office (Bandung) → normal table (note 3).
+- Overseas: per day, USD 50 Asia (excl. Japan) or USD 70 Japan/Europe/USA, levels 4–6 only. Levels 1–3 may still request an overseas trip; the app shows "Tidak ada tunjangan luar negeri untuk level Anda — diatur HR". USD amounts are shown, never converted; HR pays them.
+- Backend is authoritative: it recomputes every allowance line from the table on submit; the app's numbers are a preview.
 
 ## 8. Phase 2 — Trip
 
@@ -167,9 +190,9 @@ Map (planned dashed vs. driven), title, dates, transport, number of drives; figu
 ### 9.1 Expense lines (maps to F-HRD-08 Rev-1)
 | Category | Input |
 |---|---|
-| Penginapan | days × rate (+ receipt) |
-| Makan | days × rate |
-| Uang Saku | days × rate |
+| Penginapan | per night: actual receipt, reimbursed up to the level's cap (§7.7) |
+| Makan | computed: days × HR rate by city (no input, no receipt) |
+| Uang Saku | computed: days × HR rate (no input, no receipt) |
 | Bensin | one line **per fill-up**: date, litres, price total, odometer reading, receipt photo (required) |
 | Tol | amount, receipt (e-toll statement screenshot allowed) |
 | Parkir | amount, receipt |
@@ -211,7 +234,7 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
 `GET myroyaltrip/form_data`
 ```json
 { "employee": { "name": "Budi Santoso", "grade": "Staff 3", "department": "Service", "business_unit": "RAS",
-                "has_fuel_allowance": false, "home_address": { "label": "Rumah", "address": "…", "lat": -6.2, "lng": 106.8 } },
+                "has_fuel_allowance": false, "is_operational": true, "home_address": { "label": "Rumah", "address": "…", "lat": -6.2, "lng": 106.8 } },
   "offices": [ { "location_id": 12, "name": "Royal Corp HQ", "address": "…", "lat": -6.22, "lng": 106.82 } ],
   "trip_types": ["DOMESTIC","OVERSEAS","SECONDMENT"],
   "transports": [ { "code": "CAR", "label": "Mobil pribadi", "trackable": true, "km_per_litre": 10 },
@@ -219,8 +242,13 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
                   { "code": "COMPANY_CAR", "label": "Mobil kantor", "trackable": true, "km_per_litre": 10 },
                   { "code": "OTHER", "label": "Pesawat/Kereta/Lainnya", "trackable": false } ],
   "urgent_quota": { "per_month": 2, "remaining": 2 },
-  "route_limit_factor": 1.2 }
+  "route_limit_factor": 1.2,
+  "allowance": { "level": 2, "level_label": "Staf", "meal_major": 50000, "meal_other": 40000, "pocket": 30000,
+                 "lodging_cap": 400000, "overseas_usd": null,
+                 "transport_class": { "land": "Travel / Bis AC / KA Bisnis", "air": "Ekonomi" },
+                 "major_cities": ["Jakarta","Tangerang","Medan","Batam","Surabaya","Makassar","Pekanbaru","Bali","Kupang","Balikpapan","Palu","Lombok"] } }
 ```
+`overseas_usd` for levels 4–6: `{ "ASIA": 50, "JAPAN_EUROPE_USA": 70 }`. Overseas destinations carry `"region": "ASIA|JAPAN_EUROPE_USA"`. For `MEAL`/`POCKET` advance lines the app sends `days` only; the backend fills `rate` and `amount` from the table. Trip and Report return `overseas_allowance: { "region", "days", "usd_per_day", "usd_total" } | null` (shown, never added to rupiah totals).
 
 ### 11.2 Estimate
 `POST myroyaltrip/estimate`
@@ -239,7 +267,7 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
                       "date_from": "2026-12-15", "date_to": "2026-12-17" } ],
   "task": "Presentasi proposal & survei gudang klien", "notes": "Menginap di Hotel Santika Gubeng",
   "local_distance_m": 40000,
-  "advance": [ { "category": "MEAL", "days": 3, "rate": 100000, "amount": 300000 },
+  "advance": [ { "category": "MEAL", "days": 3, "rate": null, "amount": null },
                { "category": "TOLL", "days": null, "rate": null, "amount": 450000 } ],
   "urgent": false, "urgent_reason": null, "submit": true }
 ```
@@ -323,7 +351,7 @@ Uses the existing handler (`firebase_messaging_callbacks.dart`, which routes on 
 `APPROVAL_REQUEST` uses `"route": "/approval"` and opens the Perjalanan Dinas tab. Title/body in Indonesian, set by backend.
 
 ### 11.9 Web admin (backend team, not the app)
-Number letters, acknowledge, edit advance/expense rates (keep original + edited + editor), record advance paid, review receipts, settle, set urgent quota, km per litre, flag thresholds, route limit factor.
+Maintain the rate table (§7.7) and major-city list, number letters, acknowledge, edit advance/expense rates (keep original + edited + editor), record advance paid, review receipts, settle, set urgent quota, km per litre, flag thresholds, route limit factor.
 
 ## 12. App architecture notes
 
@@ -342,7 +370,7 @@ Number letters, acknowledge, edit advance/expense rates (keep original + edited 
 - Q3 Makan and Uang Saku need no receipt (allowances); everything else does.
 - Q4 Thresholds (fuel +25 %, odometer 15 %, gap 5 min, limit ×1.2, urgent quota 2) are backend settings.
 - Q5 Datasering (long secondment) uses the same flow; tracking only for drives the employee starts.
-- Q6 Foreign-currency receipts (Luar Negeri): the employee enters the rupiah amount (as charged or converted) and keeps the receipt photo; HR corrects in web admin if needed. No currency fields in the app for now.
+- Q6 Foreign-currency receipts (Luar Negeri): the employee enters the rupiah amount (as charged or converted) and keeps the receipt photo; HR corrects in web admin if needed. The overseas meal + pocket allowance is shown in USD only and paid by HR (decided 2026-12-14).
 - Q7 Offline drive start is supported (client UUID, §8.2 / §11.4).
 
 ## 14. Cost (approx., 400 trips / month)

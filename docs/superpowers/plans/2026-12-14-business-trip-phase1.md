@@ -38,11 +38,15 @@
 
 ## Review Focus
 
+Allowance rates are fixed by HR's "Tabel Perjalanan Dinas" Rev-2 (spec §7.7). The app previews them and the backend recomputes; overseas allowances are shown in USD and never converted.
+
+
 1. **Destination dates out of order** (return before departure, destination 2 before destination 1, departure in the past). Expect a field error and no submit. Tested in Task 5.
 2. **Status string the app doesn't know** (the backend adds one later). Expect it to show as `—` with neutral styling, no crash. Tested in Task 2.
 3. **Submit fails** (network or `code != 200`). Expect the form to keep every value and the button to work again. Tested in Task 6.
 4. **Approve/Reject tapped twice quickly.** Expect exactly one request. Reject with an empty note is refused. Tested in Task 9.
-5. **Rupiah typed with separators** ("1.575.000", "1575000", "Rp 450.000", blank). Expect them parsed to int, or treated as missing. Tested in Task 2.
+5. **Day shared by two destination cities** (leave Surabaya and arrive in Malang on 16 Des). Expect it counted once, at the higher rate. Tested in Task 5.
+6. **Rupiah typed with separators** ("1.575.000", "1575000", "Rp 450.000", blank). Expect them parsed to int, or treated as missing. Tested in Task 2.
 
 ---
 
@@ -107,6 +111,7 @@ This is a spike: no tests, no review. The deliverable is a filled-in result tabl
     - `int? parseRupiah(String s)`
     - `String formatKm(int metres, {int decimals = 0})`
     - `String formatDuration(int seconds)` → `± 24 j 30 m`
+    - `String formatUsd(int v)` → `USD 280`
     - `String formatDateRange(DateTime from, DateTime to)` → `15–17 Des 2026`, or `30 Des 2026 – 2 Jan 2027` across months
 
 - [ ] **Step 1: Write the failing tests.**
@@ -162,11 +167,12 @@ test('km and duration', () {
 **Interfaces (Equatable, immutable, all fields final):**
 - `TripPlace { String label; String? city; String address; double lat; double lng; }`
 - `TripOrigin { OriginKind kind; int? locationId; TripPlace place; }`
-- `TripDestination { int order; TripPlace place; DateTime dateFrom; DateTime dateTo; }`
+- `TripDestination { int order; TripPlace place; DateTime dateFrom; DateTime dateTo; String? region; }` (`region` = `ASIA` / `JAPAN_EUROPE_USA`, overseas only)
 - `AdvanceLine { AdvanceCategory category; int? days; int? rate; int amount; }`
 - `TransportOption { String code; String label; bool trackable; double? kmPerLitre; }`
 - `TripFormData`:
-  - `employee` fields: name, grade, department, businessUnit, hasFuelAllowance, `homeAddress: TripPlace?`
+  - `employee` fields: name, grade, department, businessUnit, hasFuelAllowance, isOperational, `homeAddress: TripPlace?`
+  - `AllowanceRates rates`: `{ int level; String levelLabel; int mealMajor, mealOther, pocket, lodgingCap; Map<String, int>? overseasUsd; String landClass, airClass; Set<String> majorCities; }` from `form_data.allowance` (spec §7.7, §11.1). City matching is case-insensitive.
   - `List<TripPlace> offices`, carrying `locationId` via `TripOffice extends TripPlace { int locationId; }`
   - `List<TripType> tripTypes`
   - `List<TransportOption> transports`
@@ -311,9 +317,9 @@ test('fake: submit then approve gives letter number', () async {
     - `tripType`
     - `transport` (String code)
     - `origin` (`TripOrigin?`; defaults to the first office)
-    - `destinations` (`List<DestinationDraft>`, where `DestinationDraft { TripPlace? place; DateTime? dateFrom; DateTime? dateTo; }`, starting with one empty item)
+    - `destinations` (`List<DestinationDraft>`, where `DestinationDraft { TripPlace? place; DateTime? dateFrom; DateTime? dateTo; String? region; }`, starting with one empty item)
     - `task`, `notes`, `localKm` (`int?`)
-    - `advanceEnabled`, `advance` (`Map<AdvanceCategory, AdvanceDraft>`, where `AdvanceDraft { int? days; int? rate; int? lump; }`)
+    - `advanceEnabled`, `lumps` (`Map<AdvanceCategory, int?>` for `toll` and `fuel` only; meal and pocket money are never typed)
     - `urgent`, `urgentReason`
   - Members:
     - `bool get canAddDestination` (fewer than 3)
@@ -322,8 +328,19 @@ test('fake: submit then approve gives letter number', () async {
     - `bool get needsEstimate`: the transport is `trackable`
     - `List<AdvanceCategory> get advanceCategories`: excludes `fuel` when `hasFuelAllowance`
     - `bool get urgentAvailable`: `urgentRemaining > 0`
-    - `int advanceAmount(AdvanceCategory c)`: days×rate when both are set, else lump, else 0
-    - `int get advanceTotal`
+    - `List<AllowanceDay> get allowanceDays`, where `AllowanceDay { DateTime date; String city; int mealRate; int pocketRate; }`:
+      - one entry per calendar date across all destinations, inclusive
+      - a date shared by two destinations counts once, at the higher meal rate
+      - `mealRate` is `mealMajor` when the city is in `majorCities`, else `mealOther`
+      - a destination in the origin's city gives 0 / 0 (spec §7.7, note 2)
+      - overseas trips give `[]`
+    - `int advanceAmount(AdvanceCategory c)`: meal = Σ `mealRate`, pocket = Σ `pocketRate`, toll and fuel = the lump or 0
+    - `int get advanceTotal` (rupiah only)
+    - `OverseasAllowance? get overseasAllowance` (`{ String region; int days; int usdPerDay; int usdTotal; }`):
+      - null unless the trip is overseas and `rates.overseasUsd` is set
+      - `region` is the first destination's region
+    - `bool get overseasNotEntitled`: overseas and `rates.overseasUsd == null`
+    - `String get travelClassLabel`: `rates.airClass` for Pesawat, `rates.landClass` otherwise, shown when transport is `OTHER`
     - `Map<String, String> validate()`: an empty map means valid
     - `TripRequest toRequest({required bool submit})`
     - `EstimateRequest toEstimateRequest()`
@@ -342,7 +359,8 @@ test('fake: submit then approve gives letter number', () async {
   | `urgentReason` | `Alasan mendesak wajib diisi` | `urgent` and blank reason |
   | `advance` | `Isi minimal satu uang muka` | `advanceEnabled` and `advanceTotal == 0` |
 
-  - `toRequest` drops advance lines whose amount is 0, never includes `fuel` when `hasFuelAllowance`, and converts `localKm` to metres.
+  - `toRequest` drops advance lines whose amount is 0 and never includes `fuel` when `hasFuelAllowance`. It sends `MEAL` / `POCKET` as `{days}` only, with `rate` and `amount` null, because the backend fills them from the table. It converts `localKm` to metres.
+  - Region validation: `destination.$i.region` → `Pilih wilayah` when overseas and region missing.
 
 - [ ] **Step 1: Write the failing tests:**
 
@@ -359,9 +377,23 @@ test('fuel advance hidden with allowance', () {
   final x = TripRequestForm(formData(hasFuelAllowance: true), today: today);
   expect(x.advanceCategories, isNot(contains(AdvanceCategory.fuel))); });
 test('advance amount and total', () { final x = f()..advanceEnabled = true;
-  x.advance[AdvanceCategory.meal] = AdvanceDraft(days: 3, rate: 100000);
-  x.advance[AdvanceCategory.toll] = AdvanceDraft(lump: 450000);
-  expect(x.advanceTotal, 750000); });
+  // level 2 (Staf): meal 50.000 major / 40.000 other, pocket 30.000
+  x.destinations[0] = DestinationDraft(place: surabaya, dateFrom: DateTime(2026,12,15), dateTo: DateTime(2026,12,16));
+  x.addDestination(); x.destinations[1] = DestinationDraft(place: malang, dateFrom: DateTime(2026,12,16), dateTo: DateTime(2026,12,17));
+  expect(x.allowanceDays.map((d) => d.mealRate), [50000, 50000, 40000]);
+  expect(x.advanceAmount(AdvanceCategory.meal), 140000);
+  expect(x.advanceAmount(AdvanceCategory.pocket), 90000);
+  x.lumps[AdvanceCategory.toll] = 450000;
+  expect(x.advanceTotal, 680000); });
+test('same-city destination gives no meal or pocket', () { final x = f()..advanceEnabled = true; // origin Jakarta office
+  x.destinations[0] = DestinationDraft(place: jakartaBranch, dateFrom: DateTime(2026,12,15), dateTo: DateTime(2026,12,15));
+  expect(x.advanceAmount(AdvanceCategory.meal), 0); expect(x.advanceAmount(AdvanceCategory.pocket), 0); });
+test('overseas: USD for level 4, none for level 2', () {
+  final hi = TripRequestForm(formData(level: 4), today: today)..tripType = TripType.overseas;
+  hi.destinations[0] = DestinationDraft(place: tokyo, region: 'JAPAN_EUROPE_USA', dateFrom: DateTime(2026,12,15), dateTo: DateTime(2026,12,18));
+  expect(hi.overseasAllowance!.usdTotal, 280); expect(hi.advanceAmount(AdvanceCategory.meal), 0);
+  final lo = TripRequestForm(formData(level: 2), today: today)..tripType = TripType.overseas;
+  expect(lo.overseasNotEntitled, isTrue); expect(lo.overseasAllowance, isNull); });
 test('date rules', () { final x = validForm(f());
   x.destinations[0] = DestinationDraft(place: surabaya, dateFrom: DateTime(2026,12,16), dateTo: DateTime(2026,12,15));
   expect(x.validate()['destination.0.dates'], 'Tanggal pulang tidak boleh sebelum tanggal berangkat');
@@ -426,6 +458,8 @@ The screens follow Figma 02 and 03 exactly:
 ```dart
 testWidgets('add-destination link disappears at three', (t) async { … tap 'Tambah tujuan (maks. 3)' twice …
   expect(find.text('Tambah tujuan (maks. 3)'), findsNothing); });
+testWidgets('meal row is computed, not an input', (t) async { … toggle Uang muka …
+  expect(find.text('2 hari × Rp 50.000 · 1 hari × Rp 40.000'), findsOneWidget); expect(find.widgetWithText(TextField, 'Uang makan'), findsNothing); });
 testWidgets('fuel row absent with allowance', (t) async { … formData(hasFuelAllowance: true), toggle Uang muka …
   expect(find.text('Uang bensin'), findsNothing); expect(find.text('Uang makan'), findsOneWidget); });
 testWidgets('submit failure keeps values and re-enables button', (t) async { … failing repo, fill Tugas 'Survei', tap Ajukan …
