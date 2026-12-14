@@ -15,7 +15,7 @@
 - API prefix `myroyaltrip/`, snake_case, envelope `{code, message, data}`, bearer token (`withToken: true`). Distances are in metres (int), durations in seconds, money in rupiah (int), and IDs are strings.
 - All UI copy is in Bahasa Indonesia, using the exact labels from spec §6:
   - Draft · Diajukan · Disetujui · Berjalan · Selesai
-  - Laporan diajukan · Laporan dikembalikan · Laporan disetujui
+  - Laporan diajukan · Laporan ditolak · Laporan disetujui
   - Lunas · Ditolak · Dibatalkan
 - Visual tokens come only from `lib/base/design/colors.dart` and `styles.dart` (Montserrat TS scale):
   - card radius 14 with the app's double shadow; control radius 12, button height 48
@@ -88,7 +88,7 @@ This is a spike: no tests, no review. The deliverable is a filled-in result tabl
 
 **Interfaces:**
 - Produces:
-  - `enum TripStatus { draft, submitted, approved, inProgress, completed, reportSubmitted, reportReturned, reportApproved, settled, rejected, cancelled, unknown }`
+  - `enum TripStatus { draft, submitted, approved, inProgress, completed, reportSubmitted, reportRejected, reportApproved, settled, rejected, cancelled, unknown }`
     - `static TripStatus fromApi(String? v)`; API values are SCREAMING_SNAKE from spec §6
     - `String get label`
     - `StatusTone get tone`
@@ -114,7 +114,7 @@ This is a spike: no tests, no review. The deliverable is a filled-in result tabl
 ```dart
 test('status maps api values and unknown safely', () {
   expect(TripStatus.fromApi('IN_PROGRESS'), TripStatus.inProgress);
-  expect(TripStatus.fromApi('REPORT_RETURNED').label, 'Laporan dikembalikan');
+  expect(TripStatus.fromApi('REPORT_REJECTED').label, 'Laporan ditolak');
   expect(TripStatus.fromApi('SOMETHING_NEW'), TripStatus.unknown);
   expect(TripStatus.fromApi(null).label, '—');
   expect(TripStatus.unknown.tone, StatusTone.neutral);

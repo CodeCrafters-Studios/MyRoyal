@@ -94,10 +94,10 @@ Urgent: DRAFT ──submit urgent──▶ SUBMITTED (urgent) ── Start allow
          if later rejected: trip keeps its record, report cannot be submitted (status REJECTED, tracking stops).
 
 COMPLETED ──report submitted──▶ REPORT_SUBMITTED ──approved──▶ REPORT_APPROVED ──HR settles──▶ SETTLED
-                                        │ returned▶ REPORT_RETURNED (employee edits, resubmits)
+                                        │ reject▶ REPORT_REJECTED (note required; employee fixes and resubmits)
 ```
 
-Indonesian labels: Draft · Diajukan · Disetujui · Berjalan · Selesai · Laporan diajukan · Laporan dikembalikan · Laporan disetujui · Lunas · Ditolak · Dibatalkan.
+Indonesian labels: Draft · Diajukan · Disetujui · Berjalan · Selesai · Laporan diajukan · Laporan ditolak · Laporan disetujui · Lunas · Ditolak · Dibatalkan.
 
 `APPROVED` = all **approval** steps returned by the backend for the request are done (the Department Head). HR's "acknowledged" + letter number happen in parallel and do **not** block Start (decision: builder's call recorded here; see §13 Q1).
 
@@ -188,7 +188,7 @@ Receipt: camera or gallery, using the existing document scanner (`google_mlkit_d
 Report shows: total spent, cash advance received (from HR, set in web admin), **Lebih / (Kurang) Kas Bon** = advance − spent (positive: employee returns money; negative: company pays). HR marks SETTLED in web admin.
 
 ### 9.4 Report approval
-Chain from backend per business unit (e.g. Atasan → ASM/BM/NSM/GM/Direksi), then HRD acknowledges in web admin. Approver may approve, reject, or return with a note (REPORT_RETURNED). Backend renders F-HRD-08-style PDF.
+Chain from backend per business unit (e.g. Atasan → ASM/BM/NSM/GM/Direksi), then HRD acknowledges in web admin. Approver may only approve or reject (decided 2026-12-14 from Figma review). Reject needs a note and sends the report back to the employee (REPORT_REJECTED), who fixes it and resubmits; a rejected *trip request* stays final. Backend renders F-HRD-08-style PDF.
 
 ## 10. Screens (Figma)
 
@@ -198,7 +198,7 @@ Figma is updated by Claude in this design effort; each phase's screens are finis
 - 04 Trip detail: approval steps, letter number + PDF link, visits, "Catat Kunjungan".
 - 06 Summary: replace payout card with checks (GPS km / odometer km / litres) and "Buat Laporan Biaya".
 - 07 Approval: add cash advance and task to cards; report cards with flags.
-- New: 08 Visit log entry, 09 Expense report, 10 Add expense / fuel fill-up with receipt, 11 Report review for approver, 12 PDF viewer.
+- New: 08 Visit log entry, 09 Expense report, 10 Fuel fill-up with receipt, 11 Report review for approver (approve or reject only), 12 PDF viewer, 13 Add expense form (category, fields per category, receipt), 14 Expense detail for receipt categories (Penginapan, Tol, Parkir, Lain-lain: list of items, tap to edit), 15 Expense detail for allowances (Uang makan, Uang saku: days × rate, per-day list, no receipt). Rows on 09 open 14, 15 or 10 (Bensin keeps its fill-up list).
 Visual rules (match the app, avoid generic AI look): tokens from `lib/base/design/colors.dart`, Montserrat type scale from `styles.dart`, navy gradient app bar, 12 px radius controls, 14 px radius cards with the app's double soft shadow, Material rounded icons, status as dot + text, Bahasa Indonesia copy, realistic data, no emoji, no decorative gradients beyond the app bar.
 
 ## 11. API contract
@@ -311,13 +311,13 @@ Flag: `{ "code": "FUEL_OVER_EXPECTED|ODOMETER_MISMATCH|ROUTE_OVER_LIMIT|GPS_GAP|
 
 ### 11.7 Approvals (approver)
 `GET myroyaltrip/approvals?kind=TRIP|REPORT&status=PENDING&page=1` → items with employee `{name, role, initials}`, trip summary, advance total, estimate, urgent flag, flags.
-`POST myroyaltrip/approvals/{approval_id}` `{ "action": "APPROVE|REJECT|RETURN", "note": "…" }` (RETURN only for reports; REJECT/RETURN need a note).
+`POST myroyaltrip/approvals/{approval_id}` `{ "action": "APPROVE|REJECT", "note": "…" }` (REJECT needs a note).
 Count for the tab badge: `GET myroyaltrip/approvals/count`.
 
 ### 11.8 Push notifications (FCM)
 Uses the existing handler (`firebase_messaging_callbacks.dart`, which routes on `data.route`). Data payload:
 ```json
-{ "route": "/business-trip/detail", "type": "TRIP_APPROVED|TRIP_REJECTED|REPORT_RETURNED|REPORT_APPROVED|SETTLED|APPROVAL_REQUEST",
+{ "route": "/business-trip/detail", "type": "TRIP_APPROVED|TRIP_REJECTED|REPORT_REJECTED|REPORT_APPROVED|SETTLED|APPROVAL_REQUEST",
   "trip_id": "T-0193", "approval_id": "A-551" }
 ```
 `APPROVAL_REQUEST` uses `"route": "/approval"` and opens the Perjalanan Dinas tab. Title/body in Indonesian, set by backend.
