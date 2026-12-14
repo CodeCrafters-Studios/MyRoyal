@@ -169,13 +169,14 @@ test('km and duration', () {
 - `TripOrigin { OriginKind kind; int? locationId; TripPlace place; }`
 - `TripDestination { int order; TripPlace place; DateTime dateFrom; DateTime dateTo; String? region; }` (`region` = `ASIA` / `JAPAN_EUROPE_USA`, overseas only)
 - `AdvanceLine { AdvanceCategory category; int? days; int? rate; int amount; }`
-- `TransportOption { String code; String label; bool trackable; double? kmPerLitre; }`
+- `TransportOption { String code; String label; String? group; bool trackable; double? kmPerLitre; }` (`group == 'COMPANY'` for the car and motorcycle; the form shows them as one "Kendaraan dinas" chip with a Mobil/Motor sub-choice)
 - `TripFormData`:
   - `employee` fields: name, grade, department, businessUnit, hasFuelAllowance, isOperational, `homeAddress: TripPlace?`
   - `AllowanceRates rates`: `{ int level; String levelLabel; int mealMajor, mealOther, pocket, lodgingCap; Map<String, int>? overseasUsd; String landClass, airClass; Set<String> majorCities; }` from `form_data.allowance` (spec §7.7, §11.1). City matching is case-insensitive.
   - `List<TripPlace> offices`, carrying `locationId` via `TripOffice extends TripPlace { int locationId; }`
   - `List<TripType> tripTypes`
   - `List<TransportOption> transports`
+  - `List<PublicMode> publicModes`, where `PublicMode { String code; String label; String classKey; }` (`PLANE` / `TRAIN` / `BUS`, `classKey` `air` or `land`)
   - `double routeLimitFactor`
 - `TripEstimate { int routeDistanceM, localDistanceM, estimateDistanceM, limitDistanceM, durationS; String polyline; }`
 - `ApprovalStep { int step; String role; String name; String state; DateTime? at; String? note; }`
@@ -197,7 +198,7 @@ test('km and duration', () {
   - from JSON `{approval_id, kind, employee:{name, role, initials}, trip:{id, route_label, date_from, date_to, transport_label, trip_type_label, task}, advance_total, estimate:{estimate_distance_m, limit_distance_m}|null}`
   - fields `approvalId, kind, employeeName, employeeRole, initials, tripId, routeLabel, dateFrom, dateTo, transportLabel, tripTypeLabel, task, advanceTotal, estimateM?, limitM?`
 - `TripRequest`:
-  - fields: tripType, transport, origin, destinations, task, notes?, localDistanceM?, advance, submit
+  - fields: tripType, transport, transportMode?, transportOther?, origin, destinations, task, notes?, localDistanceM?, advance, submit
   - `TripRequestModel.fromEntity(r).toJson()` produces exactly the §11.3 body
   - Dates are `yyyy-MM-dd`.
 - `EstimateRequest { TripPlace origin; List<TripPlace> destinations; String transport; int localDistanceM; }` → JSON `{origin:{lat,lng}, destinations:[{lat,lng}], round_trip:true, transport, local_distance_m}`
@@ -314,7 +315,9 @@ test('fake: submit then approve gives letter number', () async {
 - Produces `TripRequestForm(TripFormData data, {required DateTime today})`.
   - Fields:
     - `tripType`
-    - `transport` (String code)
+    - `transport` (String code: `COMPANY_CAR` / `COMPANY_MOTORCYCLE` / `PUBLIC` / `OTHER`)
+    - `transportMode` (`String?`: `PLANE` / `TRAIN` / `BUS`, only sent when `transport == 'PUBLIC'`)
+    - `transportOther` (`String?`, free text, only sent when `transport == 'OTHER'`)
     - `origin` (`TripOrigin?`; defaults to the first office)
     - `destinations` (`List<DestinationDraft>`, where `DestinationDraft { TripPlace? place; DateTime? dateFrom; DateTime? dateTo; String? region; }`, starting with one empty item)
     - `task`, `notes`, `localKm` (`int?`)
@@ -322,8 +325,9 @@ test('fake: submit then approve gives letter number', () async {
   - Members:
     - `bool get canAddDestination` (fewer than 3)
     - `void addDestination()`, `void removeDestination(int i)` (never below 1)
-    - `List<TransportOption> get selectableTransports`: when overseas, only `OTHER`; setting `tripType = overseas` forces `transport = 'OTHER'`
+    - `List<TransportOption> get selectableTransports`: when overseas, only `PUBLIC`; setting `tripType = overseas` forces `transport = 'PUBLIC'`
     - `bool get needsEstimate`: the transport is `trackable`
+    - `bool get isCompanyVehicle`: the chosen option's `group == 'COMPANY'`; choosing the "Kendaraan dinas" chip sets `transport = 'COMPANY_CAR'` unless a company code is already chosen, and the Mobil/Motor control switches between `COMPANY_CAR` and `COMPANY_MOTORCYCLE`
     - `List<AdvanceCategory> get advanceCategories`: excludes `fuel` when `hasFuelAllowance`
     - `List<AllowanceDay> get allowanceDays`, where `AllowanceDay { DateTime date; String city; int mealRate; int pocketRate; }`:
       - one entry per calendar date across all destinations, inclusive
@@ -337,7 +341,7 @@ test('fake: submit then approve gives letter number', () async {
       - null unless the trip is overseas and `rates.overseasUsd` is set
       - `region` is the first destination's region
     - `bool get overseasNotEntitled`: overseas and `rates.overseasUsd == null`
-    - `String get travelClassLabel`: `rates.airClass` for Pesawat, `rates.landClass` otherwise, shown when transport is `OTHER`
+    - `String get travelClassLabel`: `rates.airClass` when `transportMode == 'PLANE'`, `rates.landClass` otherwise, shown when transport is `PUBLIC` and a mode is chosen
     - `Map<String, String> validate()`: an empty map means valid
     - `TripRequest toRequest({required bool submit})`
     - `EstimateRequest toEstimateRequest()`
@@ -352,6 +356,8 @@ test('fake: submit then approve gives letter number', () async {
   | `destination.$i.dates` | `Tanggal pulang tidak boleh sebelum tanggal berangkat` | return before departure |
   | `destination.$i.past` | `Tanggal berangkat sudah lewat` | `dateFrom` before `today` |
   | `destination.$i.order` | `Tujuan harus berurutan sesuai tanggal` | `dateFrom` before the previous destination's `dateFrom` |
+  | `transportMode` | `Pilih jenis kendaraan umum` | `transport == 'PUBLIC'` and `transportMode` is null |
+  | `transportOther` | `Isi jenis kendaraan` | `transport == 'OTHER'` and `transportOther` blank after trim |
   | `task` | `Tugas wajib diisi` | blank after trim |
   | `advance` | `Isi minimal satu uang muka` | `advanceEnabled` and `advanceTotal == 0` |
 
@@ -366,9 +372,11 @@ TripRequestForm f() => TripRequestForm(formData(), today: today);
 
 test('max three destinations', () { final x = f()..addDestination()..addDestination();
   expect(x.destinations.length, 3); expect(x.canAddDestination, isFalse); });
-test('overseas forces OTHER and no estimate', () { final x = f()..tripType = TripType.overseas;
-  expect(x.transport, 'OTHER'); expect(x.needsEstimate, isFalse);
-  expect(x.selectableTransports.map((t) => t.code), ['OTHER']); });
+test('overseas forces PUBLIC and no estimate', () { final x = f()..tripType = TripType.overseas;
+  expect(x.transport, 'PUBLIC'); expect(x.needsEstimate, isFalse);
+  expect(x.selectableTransports.map((t) => t.code), ['PUBLIC']); });
+test('Lainnya needs a vehicle name', () { final x = f()..transport = 'OTHER';
+  expect(x.validate()['transportOther'], 'Isi jenis kendaraan'); });
 test('fuel advance hidden with allowance', () {
   final x = TripRequestForm(formData(hasFuelAllowance: true), today: today);
   expect(x.advanceCategories, isNot(contains(AdvanceCategory.fuel))); });

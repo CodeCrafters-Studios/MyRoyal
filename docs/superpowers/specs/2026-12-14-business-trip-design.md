@@ -106,13 +106,13 @@ Indonesian labels: Draft · Diajukan · Disetujui · Berjalan · Selesai · Lapo
 Fields (maps to F-HGA-18 Rev-1):
 - Name, position/grade, department — read-only from profile.
 - **Trip type**: Dalam Negeri / Luar Negeri / Datasering.
-- **Transport**: Mobil pribadi · Motor · Mobil kantor · Pesawat/Kereta/Lainnya. GPS tracking is offered only for the first three. Luar Negeri forces "Pesawat/Kereta/Lainnya".
+- **Transport** (changed 2026-12-14 from Figma review, comment #14): three choices: Kendaraan dinas · Kendaraan umum (pesawat/kereta/bus) · Lainnya (free-text input, required when chosen, e.g. "Mobil sewaan"). Picking Kendaraan dinas shows a required sub-choice "Jenis kendaraan dinas": Mobil (default) / Motor. Picking Kendaraan umum shows a required sub-choice "Jenis kendaraan umum": Pesawat / Kereta / Bus / Travel (field `transport_mode`: `PLANE` / `TRAIN` / `BUS`, the main mode HR books). Kendaraan umum has no route estimate: no local-km field, no toll or fuel advance, and the button is "Ajukan ke Atasan" (screen 02c). It maps to the codes `COMPANY_CAR` / `COMPANY_MOTORCYCLE` because the fuel check (§9.2) needs the vehicle type (10 vs 35 km/l). GPS tracking only for Kendaraan dinas. Luar Negeri forces "Kendaraan umum". Cards, detail and PDFs keep the full labels "Mobil dinas" / "Motor dinas".
 - **Origin**: Rumah (profile home address) / Kantor (employee's office from the attendance location list) / Lokasi lain (Places search).
 - **Destinations**: 1–3 cities/places, each with departure and return date (form allows 3). Ordered.
 - **Task** (Tugas, required), **Purpose detail**, **Notes**.
 - **Estimated local travel (km)**, optional — driving around the destination.
 - **Cash advance** (optional section): Uang Makan and Uang Saku are **computed, not typed** — days × the HR rate for the employee's level and each day's city (§7.7), shown with the breakdown. Uang Tol and Uang Bensin are typed lump amounts; Uang Bensin hidden when the profile says the employee has a fuel allowance (Tunjangan BBM). Total shown. Luar Negeri: no rupiah meal/pocket lines; the form shows the USD allowance per day and total instead ("Dibayar HR dalam USD").
-- **Travel class** (Pesawat/Kereta/Lainnya): the form shows the class the employee's level allows (on bill, booked by HR).
+- **Travel class** (Kendaraan umum): under the mode choice the form shows the class the employee's level allows: the `air` class for Pesawat, the `land` class for Kereta and Bus / Travel (on bill, booked by HR).
 
 ### 7.2 Route preview (screen 03) — driven trips only
 Backend estimate for origin → dest 1 → … → dest n → origin (round trip). Shows map, round-trip km, local km, total estimate, travel time, and the **route-check limit = estimate × 1.2** ("Batas wajar"). No money estimate for fuel (receipts decide). Shows cash-advance total if requested. Button: "Ajukan ke Atasan".
@@ -185,7 +185,7 @@ Map (planned dashed vs. driven), title, dates, transport, number of drives; figu
 ### 9.1 Expense lines (maps to F-HRD-08 Rev-1)
 | Category | Input |
 |---|---|
-| Penginapan | per night: actual receipt, reimbursed up to the level's cap (§7.7) |
+| Hotel (code `LODGING`) | per night: actual receipt, reimbursed up to the level's cap (§7.7) |
 | Makan | computed: days × HR rate by city (no input, no receipt) |
 | Uang Saku | computed: days × HR rate (no input, no receipt) |
 | Bensin | one line **per fill-up**: date, litres, price total, odometer reading, receipt photo (required) |
@@ -196,7 +196,7 @@ Map (planned dashed vs. driven), title, dates, transport, number of drives; figu
 Receipt: camera or gallery, using the existing document scanner (`google_mlkit_document_scanner`); text recognition (`google_mlkit_text_recognition`, already used for KTP) pre-fills the amount and litres when it can — always editable. Every line except Makan / Uang Saku needs a receipt (HR's rule: "seluruh pengeluaran harus disertakan dengan bon/bukti"; Makan/Saku are allowances — builder's call, see §13 Q3).
 
 ### 9.2 Checks (computed by backend, shown to employee and approver as flags — never blocking)
-- **Fuel vs. GPS**: expected litres = GPS km ÷ consumption(vehicle type). Flag when claimed litres > expected × 1.25. Consumption defaults (HR-configurable): car 10 km/l, motorcycle 35 km/l, company car 10 km/l.
+- **Fuel vs. GPS**: expected litres = GPS km ÷ consumption(vehicle type). Flag when claimed litres > expected × 1.25. Consumption defaults (HR-configurable): company car 10 km/l, company motorcycle 35 km/l.
 - **Odometer vs. GPS**: km between first and last odometer reading vs. GPS km of the trip's drives; flag when differing by > 15 %.
 - **Route over limit**: GPS km > estimate × 1.2 → employee must give a reason before submitting.
 - **GPS gaps** (> 5 min without fixes while driving) and **mock location**.
@@ -206,17 +206,23 @@ Receipt: camera or gallery, using the existing document scanner (`google_mlkit_d
 Report shows: total spent, cash advance received (from HR, set in web admin), **Lebih / (Kurang) Kas Bon** = advance − spent (positive: employee returns money; negative: company pays). HR marks SETTLED in web admin.
 
 ### 9.4 Report approval
-Chain from backend per business unit (e.g. Atasan → ASM/BM/NSM/GM/Direksi), then HRD acknowledges in web admin. Approver may only approve or reject (decided 2026-12-14 from Figma review). Reject needs a note and sends the report back to the employee (REPORT_REJECTED), who fixes it and resubmits; a rejected *trip request* stays final. Backend renders F-HRD-08-style PDF.
+Chain from backend per business unit (e.g. Atasan → ASM/BM/NSM/GM/Direksi), then HRD acknowledges in web admin. Approver may only approve or reject (decided 2026-12-14 from Figma review). Both open a confirmation sheet: approve shows a summary and the approver's signature (drawn once, saved for later approvals) that is stamped on the PDF; reject requires a note and keeps the button disabled until one is typed. Same sheets for trip requests (screens 07a/07b). Reject needs a note and sends the report back to the employee (REPORT_REJECTED), who fixes it and resubmits; a rejected *trip request* stays final. Backend renders F-HRD-08-style PDF.
 
 ## 10. Screens (Figma)
 
 Figma is updated by Claude in this design effort; each phase's screens are finished in Figma before that phase is implemented (02–04, 07 before phase 1; 05–06, 08 before phase 2; 09–12 before phase 3). Existing frames 01–07 were drawn before the paper forms were read. Required updates:
-- 02 Request form: add trip type, transport incl. "Pesawat/Kereta", up to 3 destinations with dates, task, cash-advance section; remove "Tarif Rp 1.500/km".
+- 02 Request form: add trip type, transport (Kendaraan dinas with Mobil/Motor sub-choice, Kendaraan umum, Lainnya), up to 3 destinations with dates, task, cash-advance section; remove "Tarif Rp 1.500/km".
 - 03 Route preview: drop "Perkiraan klaim"; show limit as route check; show cash advance total.
 - 04 Trip detail: approval steps, letter number + PDF link, visits, "Catat Kunjungan".
 - 06 Summary: replace payout card with checks (GPS km / odometer km / litres) and "Buat Laporan Biaya".
 - 07 Approval: add cash advance and task to cards; report cards with flags.
 - New: 08 Visit log entry, 09 Expense report, 10 Fuel fill-up with receipt, 11 Report review for approver (approve or reject only), 12 PDF viewer, 13 Add expense form (category, fields per category, receipt), 14 Expense detail for receipt categories (Penginapan, Tol, Parkir, Lain-lain: list of items, tap to edit), 15 Expense detail for allowances (Uang makan, Uang saku: days × rate, per-day list, no receipt). Rows on 09 open 14, 15 or 10 (Bensin keeps its fill-up list).
+Added 2026-12-14 from Figma review comments (section "Review fixes (komentar)"): 01b empty dashboard (no trip in progress, no history), 02b transport "Lainnya" with text input, 02c transport "Kendaraan umum" with Pesawat / Kereta / Bus / Travel sub-choice and travel class, 16 history detail (settled trip: figures, checks, costs, settlement, approval timeline, PDFs), 07a approve confirmation with signature, 07b reject confirmation with required note. UI label "Penginapan" renamed "Hotel" everywhere (API code stays `LODGING`).
+Edge / error / negative screens (section "Edge, Error & Negative cases"):
+- Error: E1 GPS off → feature blocked with "Aktifkan GPS"; E2 GPS turned off during a drive (gap flagged); E3 "Allow all the time" location denied; E4 no connection; E5 receipt upload failed (saved as draft, retry); E6 submit rejected by backend (dates overlap another active trip).
+- Negative: N1 form validation (return before departure, empty task, empty "Lainnya" text); N2 reject without note; N3 request rejected (employee view, copy to a new request); N4 report rejected (approver note, resubmit); N5 cancel trip with paid advance; N6 start before approval (Mulai disabled); N7 mock location detected; N8 over the route limit and tries to continue without a reason (empty field in error, "Simpan Alasan" disabled, "Buat Laporan Biaya" blocked by `ROUTE_REASON_REQUIRED`) — from Figma comment #15.
+- Edge: G1 over route limit → reason required; G2 no signal while driving (points queued); G3 drive running > 14 h (end at last stop); G4 3 destinations reached; G5 employee with Tunjangan BBM (Bensin category locked); G6 overseas trip for a level without USD allowance; G7 drive resumed after phone restart (gap flagged).
+
 Visual rules (match the app, avoid generic AI look): tokens from `lib/base/design/colors.dart`, Montserrat type scale from `styles.dart`, navy gradient app bar, 12 px radius controls, 14 px radius cards with the app's double soft shadow, Material rounded icons, status as dot + text, Bahasa Indonesia copy, realistic data, no emoji, no decorative gradients beyond the app bar.
 
 ## 11. API contract
@@ -232,10 +238,12 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
                 "has_fuel_allowance": false, "is_operational": true, "home_address": { "label": "Rumah", "address": "…", "lat": -6.2, "lng": 106.8 } },
   "offices": [ { "location_id": 12, "name": "Royal Corp HQ", "address": "…", "lat": -6.22, "lng": 106.82 } ],
   "trip_types": ["DOMESTIC","OVERSEAS","SECONDMENT"],
-  "transports": [ { "code": "CAR", "label": "Mobil pribadi", "trackable": true, "km_per_litre": 10 },
-                  { "code": "MOTORCYCLE", "label": "Motor", "trackable": true, "km_per_litre": 35 },
-                  { "code": "COMPANY_CAR", "label": "Mobil kantor", "trackable": true, "km_per_litre": 10 },
-                  { "code": "OTHER", "label": "Pesawat/Kereta/Lainnya", "trackable": false } ],
+  "transports": [ { "code": "COMPANY_CAR", "label": "Mobil dinas", "group": "COMPANY", "trackable": true, "km_per_litre": 10 },
+                  { "code": "COMPANY_MOTORCYCLE", "label": "Motor dinas", "group": "COMPANY", "trackable": true, "km_per_litre": 35 },
+                  { "code": "PUBLIC", "label": "Kendaraan umum", "trackable": false },
+                  { "code": "OTHER", "label": "Lainnya", "trackable": false, "needs_text": true } ],
+  "public_modes": [ { "code": "PLANE", "label": "Pesawat", "class": "air" }, { "code": "TRAIN", "label": "Kereta", "class": "land" },
+                    { "code": "BUS", "label": "Bus / Travel", "class": "land" } ],
   "route_limit_factor": 1.2,
   "allowance": { "level": 2, "level_label": "Staf", "meal_major": 50000, "meal_other": 40000, "pocket": 30000,
                  "lodging_cap": 400000, "overseas_usd": null,
@@ -248,14 +256,14 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
 `POST myroyaltrip/estimate`
 ```json
 { "origin": { "lat": -6.22, "lng": 106.82 }, "destinations": [ { "lat": -7.32, "lng": 112.77 } ],
-  "round_trip": true, "transport": "CAR", "local_distance_m": 40000 }
+  "round_trip": true, "transport": "COMPANY_CAR", "local_distance_m": 40000 }
 ```
 → `data`: `{ "route_distance_m": 1560000, "local_distance_m": 40000, "estimate_distance_m": 1600000, "limit_distance_m": 1920000, "duration_s": 81600, "polyline": "<encoded>" }`
 
 ### 11.3 Trips
 `POST myroyaltrip/trips` (create; `"submit": false` saves DRAFT)
 ```json
-{ "trip_type": "DOMESTIC", "transport": "CAR",
+{ "trip_type": "DOMESTIC", "transport": "COMPANY_CAR", "transport_mode": null, "transport_other": null,
   "origin": { "kind": "OFFICE", "location_id": 12, "label": "Royal Corp HQ", "address": "…", "lat": -6.22, "lng": 106.82 },
   "destinations": [ { "order": 1, "label": "PT Sinar Rungkut Abadi", "city": "Surabaya", "address": "…", "lat": -7.32, "lng": 112.77,
                       "date_from": "2026-12-15", "date_to": "2026-12-17" } ],
@@ -276,7 +284,7 @@ Conventions match the existing API (`HttpService`, base `…/api/v1/`, bearer to
 Trip:
 ```json
 { "id": "T-0193", "letter_number": "014/PGA-ST/XII/2026", "status": "APPROVED",
-  "trip_type": "DOMESTIC", "transport": "CAR", "origin": {…}, "destinations": [ … ], "task": "…", "notes": "…",
+  "trip_type": "DOMESTIC", "transport": "COMPANY_CAR", "transport_mode": null, "transport_other": null, "origin": {…}, "destinations": [ … ], "task": "…", "notes": "…",
   "estimate": { "estimate_distance_m": 1600000, "limit_distance_m": 1920000, "duration_s": 81600, "polyline": "…" },
   "advance": { "lines": [ … ], "total": 750000, "paid": true },
   "approvals": [ { "step": 1, "role": "Department Head", "name": "Rina Kartika", "state": "APPROVED", "at": "2026-12-10T09:12:00+07:00", "note": null } ],
