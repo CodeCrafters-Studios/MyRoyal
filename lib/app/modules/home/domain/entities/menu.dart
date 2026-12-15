@@ -6,6 +6,7 @@ class Menu extends Equatable {
     required this.code,
     required this.name,
     this.isVisible = true,
+    this.isNew = false,
   });
 
   final int id;
@@ -13,11 +14,15 @@ class Menu extends Equatable {
   final String name;
   final bool isVisible;
 
+  /// Shows a red "Baru" badge on the Home tile.
+  final bool isNew;
+
   @override
   List<Object?> get props => [
         id,
         code,
         name,
         isVisible,
+        isNew,
       ];
 }

@@ -45,6 +45,21 @@ abstract class Routes {
   static const RAS_APP_TRACE_SERIAL = _Paths.RAS_APP_TRACE_SERIAL;
   static const VALIDATION_SELFIE = _Paths.VALIDATION_SELFIE;
   static const OCR = _Paths.OCR;
+  static const BUSINESS_TRIP = _Paths.BUSINESS_TRIP;
+  static const BUSINESS_TRIP_REQUEST = _Paths.BUSINESS_TRIP_REQUEST;
+  static const BUSINESS_TRIP_ROUTE = _Paths.BUSINESS_TRIP_ROUTE;
+  static const BUSINESS_TRIP_DETAIL = _Paths.BUSINESS_TRIP_DETAIL;
+  static const BUSINESS_TRIP_DRIVE = _Paths.BUSINESS_TRIP_DRIVE;
+  static const BUSINESS_TRIP_VISIT = _Paths.BUSINESS_TRIP_VISIT;
+  static const BUSINESS_TRIP_SUMMARY = _Paths.BUSINESS_TRIP_SUMMARY;
+  static const BUSINESS_TRIP_REPORT = _Paths.BUSINESS_TRIP_REPORT;
+  static const BUSINESS_TRIP_EXPENSES = _Paths.BUSINESS_TRIP_EXPENSES;
+  static const BUSINESS_TRIP_ALLOWANCE = _Paths.BUSINESS_TRIP_ALLOWANCE;
+  static const BUSINESS_TRIP_EXPENSE_FORM = _Paths.BUSINESS_TRIP_EXPENSE_FORM;
+  static const BUSINESS_TRIP_FUEL_FORM = _Paths.BUSINESS_TRIP_FUEL_FORM;
+  static const BUSINESS_TRIP_LETTER = _Paths.BUSINESS_TRIP_LETTER;
+  static const BUSINESS_TRIP_HISTORY = _Paths.BUSINESS_TRIP_HISTORY;
+  static const BUSINESS_TRIP_REPORT_REVIEW = _Paths.BUSINESS_TRIP_REPORT_REVIEW;
 }
 
 abstract class _Paths {
@@ -89,4 +104,19 @@ abstract class _Paths {
   static const RAS_APP_TRACE_SERIAL = '/ras-app-trace-serial';
   static const VALIDATION_SELFIE = '/validation-selfie';
   static const OCR = '/ocr';
+  static const BUSINESS_TRIP = '/business-trip';
+  static const BUSINESS_TRIP_REQUEST = '/business-trip/request';
+  static const BUSINESS_TRIP_ROUTE = '/business-trip/route';
+  static const BUSINESS_TRIP_DETAIL = '/business-trip/detail';
+  static const BUSINESS_TRIP_DRIVE = '/business-trip/drive';
+  static const BUSINESS_TRIP_VISIT = '/business-trip/visit';
+  static const BUSINESS_TRIP_SUMMARY = '/business-trip/summary';
+  static const BUSINESS_TRIP_REPORT = '/business-trip/report';
+  static const BUSINESS_TRIP_EXPENSES = '/business-trip/expenses';
+  static const BUSINESS_TRIP_ALLOWANCE = '/business-trip/allowance';
+  static const BUSINESS_TRIP_EXPENSE_FORM = '/business-trip/expense-form';
+  static const BUSINESS_TRIP_FUEL_FORM = '/business-trip/fuel-form';
+  static const BUSINESS_TRIP_LETTER = '/business-trip/letter';
+  static const BUSINESS_TRIP_HISTORY = '/business-trip/history';
+  static const BUSINESS_TRIP_REPORT_REVIEW = '/business-trip/report-review';
 }

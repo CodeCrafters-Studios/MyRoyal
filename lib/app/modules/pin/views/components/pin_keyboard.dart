@@ -51,7 +51,7 @@ class ItemKeyboard extends StatelessWidget {
           child: Center(
             child: Text(
               text,
-              style: TS.bodyLarge.copyWith(fontSize: 24.sp),
+              style: TS.headlineSmall,
             ),
           ),
         ),

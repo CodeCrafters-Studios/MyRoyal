@@ -1,131 +1,117 @@
-import 'package:MyRoyal/base/design/colors.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:MyRoyal/app/modules/articles/presentation/views/components/articles_card.dart';
 import 'package:MyRoyal/app/modules/home/presentation/controllers/home_controller.dart';
 import 'package:MyRoyal/app/modules/home/presentation/views/components/shimmer_text.dart';
+import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/design/styles.dart';
-import 'package:MyRoyal/base/widgets/padding.dart';
 import 'package:shimmer/shimmer.dart';
 
+/// "Promosi": banner carousel with pager dots.
 class HomeSlide extends StatelessWidget {
   const HomeSlide({super.key, required this.controller});
   final HomeController controller;
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => SliverToBoxAdapter(
-        child:
-            controller.isLoading.value ? _loadingArticles() : _buildArticles(),
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: REdgeInsets.fromLTRB(20, 28, 20, 28),
+        child: Obx(
+          () => controller.isLoading.value ? _loading() : _buildPromo(),
+        ),
       ),
     );
   }
 
-  Widget _loadingArticles() {
+  Widget _loading() {
     return Shimmer.fromColors(
       baseColor: Colors.grey.shade200,
       highlightColor: Colors.grey.shade50,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 20, 16, 0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(
-              alignment: Alignment.topLeft,
-              child: EPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: ShimmerText(
-                  width: 150.w,
-                ),
-              ),
-            ),
-            ShimmerText(
-              width: Get.width * .9,
-              height: 132.h,
-            ),
-            Container(
-              height: 100.h,
-            ),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ShimmerText(width: 90.w),
+          14.verticalSpace,
+          ShimmerText(width: double.infinity, height: 150.h),
+        ],
       ),
     );
   }
 
-  Widget _buildArticles() {
+  Widget _buildPromo() {
+    final slides = controller.homeSlider;
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Row(
-            children: [
-              Container(
-                width: 3.w,
-                height: 16.h,
-                decoration: BoxDecoration(
-                  gradient: Gradients.primary(),
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
+        Text('Promosi', style: TS.titleSmall),
+        14.verticalSpace,
+        if (slides.isEmpty)
+          _buildEmptyBanner()
+        else ...[
+          CarouselSlider.builder(
+            itemCount: slides.length,
+            itemBuilder: (context, index, realIndex) => ClipRRect(
+              borderRadius: BorderRadius.circular(16.r),
+              child: CachedNetworkImage(
+                imageUrl: slides[index].img,
+                width: double.infinity,
+                height: 150.h,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => Container(color: grey),
+                errorWidget: (_, __, ___) => Container(color: grey),
               ),
-              8.horizontalSpace,
-              Text(
-                'Promosi',
-                style: TS.titleSmall.copyWith(color: primary),
-                textAlign: TextAlign.start,
-              ),
-            ],
+            ),
+            options: CarouselOptions(
+              autoPlay: slides.length > 1,
+              viewportFraction: 1,
+              enableInfiniteScroll: slides.length > 1,
+              height: 150.h,
+              onPageChanged: (index, _) => controller.indexSlider(index),
+            ),
           ),
-        ),
-        10.verticalSpace,
-        controller.homeSlider.isEmpty
-            ? _buildEmptyBanner()
-            : CarouselSlider.builder(
-                itemCount: controller.homeSlider.length,
-                itemBuilder: (context, index, realIndex) {
-                  final e = controller.homeSlider[index];
-                  return BannerCard(
-                    imgUrl: e.img,
-                    onTap: () {},
-                  );
-                },
-                options: CarouselOptions(
-                  autoPlay: true,
-                  viewportFraction: 0.95,
-                  height: 132.h,
-                  // onPageChanged: (index, reason) =>
-                  //     controller.indexSlider(index),
-                ),
-              ),
-        120.verticalSpace,
+          if (slides.length > 1) ...[
+            14.verticalSpace,
+            _buildPager(slides.length),
+          ],
+        ],
       ],
     );
   }
 
-  Widget _buildEmptyBanner() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        height: 132.h,
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Center(
-          child: Text(
-            'Belum ada Promo',
-            style: TS.bodyMedium.copyWith(
-              color: Colors.grey.shade700,
-              fontWeight: FontWeight.w600,
+  Widget _buildPager(int count) {
+    return Obx(
+      () => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(count, (i) {
+          final active = controller.indexSlider.value == i;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: EdgeInsets.symmetric(horizontal: 3.w),
+            width: active ? 16.w : 6.w,
+            height: 6.w,
+            decoration: BoxDecoration(
+              color: active ? primary : grey,
+              borderRadius: BorderRadius.circular(3.w),
             ),
-          ),
-        ),
+          );
+        }),
       ),
+    );
+  }
+
+  Widget _buildEmptyBanner() {
+    return Container(
+      height: 150.h,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F3F9),
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      alignment: Alignment.center,
+      child: Text('Belum ada promo', style: TS.bodySmallMuted),
     );
   }
 }

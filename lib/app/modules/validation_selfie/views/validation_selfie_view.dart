@@ -1,6 +1,7 @@
 import 'package:MyRoyal/base/design/colors.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:MyRoyal/base/design/styles.dart';
 
 import 'package:get/get.dart';
 
@@ -64,11 +65,7 @@ class ValidationSelfieView extends GetView<ValidationSelfieController> {
                       ? "Identitas terverifikasi ✓"
                       : "Arahkan wajah ke dalam bingkai",
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDetected ? Colors.green : Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TS.titleMedium.copyWith(color: isDetected ? Colors.green : Colors.white),
                 );
               }),
             ),

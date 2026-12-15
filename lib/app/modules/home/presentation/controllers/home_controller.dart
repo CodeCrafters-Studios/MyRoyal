@@ -82,6 +82,12 @@ class HomeController extends GetxController {
           code: 'ic_approval',
           name: 'Persetujuan',
         ),
+        const Menu(
+          id: 9,
+          code: 'ic_business_trip',
+          name: 'Perjalanan Dinas',
+          isNew: true,
+        ),
         Menu(
           id: 8,
           code: 'ic_ocr',

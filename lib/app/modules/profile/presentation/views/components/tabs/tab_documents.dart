@@ -77,7 +77,7 @@ class NoDocumentFoundWidget extends StatelessWidget {
           'assets/json/lottie_empyt_box.json',
         ),
         Text("We'are sorry, we didn't found the page you need.",
-            style: TS.bodyMini.copyWith(fontSize: 12)),
+            style: TS.bodySmall),
         8.verticalSpace,
         Text(
           "Please go back,\nbut please don't go back to your ex-crush",

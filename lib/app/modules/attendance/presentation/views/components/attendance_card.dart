@@ -42,11 +42,7 @@ class AttendanceCard extends StatelessWidget {
           ),
           Text(
             subTitle,
-            style: TS.bodyLarge.copyWith(
-              color: backgroundColor,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TS.labelLarge.copyWith(color: backgroundColor),
           )
         ],
       ),

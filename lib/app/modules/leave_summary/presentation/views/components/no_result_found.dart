@@ -18,7 +18,7 @@ class NoResultFoundWidget extends StatelessWidget {
           width: 250.w,
         ),
         Text("Sorry! No Result Found :(",
-            style: TS.bodyMini.copyWith(fontSize: 12)),
+            style: TS.bodySmall),
         8.verticalSpace,
         Text(
           "We'are sorry what you were looking for.\nPlease try another keys.",

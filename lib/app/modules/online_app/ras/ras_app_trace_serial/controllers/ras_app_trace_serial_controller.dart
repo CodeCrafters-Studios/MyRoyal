@@ -7,6 +7,7 @@ import 'package:MyRoyal/app/modules/online_app/cam/cam_app_trace_serial/data/mod
 import 'package:MyRoyal/app/modules/online_app/cam/cam_app_trace_serial/domain/usecases/get_trace_serial_usecase.dart';
 import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/utils/app_utils.dart';
+import 'package:MyRoyal/base/utils/dialog/app_dialog.dart';
 import 'package:MyRoyal/base/widgets/animations/animated_scanner_overlay.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -129,10 +130,8 @@ class RasAppTraceSerialController extends GetxController {
       }
     } catch (e) {
       await _stopScanner();
-      Get.snackbar(
-        'Error',
-        'Failed to start scanner: ${e.toString()}',
-        snackPosition: SnackPosition.BOTTOM,
+      AppDialogImpl().showErrorSnackBar(
+        description: 'Gagal memulai pemindai: ${e.toString()}',
       );
     }
   }
@@ -149,11 +148,9 @@ class RasAppTraceSerialController extends GetxController {
 
       textEditingController.text = barcode;
 
-      Get.snackbar(
-        'Scan Successful',
-        'Scanned: $barcode',
-        snackPosition: SnackPosition.BOTTOM,
-        duration: Duration(seconds: 2),
+      AppDialogImpl().showSuccessTitledSnackBar(
+        title: 'Pindai berhasil',
+        description: 'Hasil pindai: $barcode',
       );
 
       if (Get.isDialogOpen ?? false) {
@@ -165,10 +162,8 @@ class RasAppTraceSerialController extends GetxController {
         Get.back();
       }
 
-      Get.snackbar(
-        'Error',
-        'Failed to process barcode: ${e.toString()}',
-        snackPosition: SnackPosition.BOTTOM,
+      AppDialogImpl().showErrorSnackBar(
+        description: 'Gagal memproses barcode: ${e.toString()}',
       );
     }
   }

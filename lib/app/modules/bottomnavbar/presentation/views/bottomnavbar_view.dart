@@ -31,9 +31,7 @@ class BottomnavbarView extends GetView<BottomnavbarController> {
                 icon: controller.isSelected(index)
                     ? controller.bottomnavbarMenu[index].selectedIcon
                     : controller.bottomnavbarMenu[index].icon,
-                name: controller.isSelected(index)
-                    ? controller.bottomnavbarMenu[index].name
-                    : null,
+                name: controller.bottomnavbarMenu[index].name,
                 isSelected: controller.isSelected(index),
                 onTap: () => controller.selectMenu(index),
               ),

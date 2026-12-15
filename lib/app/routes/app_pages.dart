@@ -8,6 +8,18 @@ import '../modules/attendance/presentation/bindings/attendance_binding.dart';
 import '../modules/attendance/presentation/views/attendance_view.dart';
 import '../modules/bottomnavbar/presentation/bindings/bottomnavbar_binding.dart';
 import '../modules/bottomnavbar/presentation/views/bottomnavbar_view.dart';
+import '../modules/business_trip/presentation/bindings/business_trip_binding.dart';
+import '../modules/business_trip/presentation/views/active_drive_view.dart';
+import '../modules/business_trip/presentation/views/business_trip_dashboard_view.dart';
+import '../modules/business_trip/presentation/views/expense_form_view.dart';
+import '../modules/business_trip/presentation/views/expense_report_view.dart';
+import '../modules/business_trip/presentation/views/route_preview_view.dart';
+import '../modules/business_trip/presentation/views/trip_approval_view.dart';
+import '../modules/business_trip/presentation/views/trip_detail_view.dart';
+import '../modules/business_trip/presentation/views/trip_documents_view.dart';
+import '../modules/business_trip/presentation/views/trip_request_view.dart';
+import '../modules/business_trip/presentation/views/trip_summary_view.dart';
+import '../modules/business_trip/presentation/views/visit_form_view.dart';
 import '../modules/change_password/bindings/change_password_binding.dart';
 import '../modules/change_password/views/change_password_view.dart';
 import '../modules/change_pin/bindings/change_pin_binding.dart';
@@ -289,6 +301,76 @@ class AppPages {
       name: _Paths.OCR,
       page: () => const OcrView(),
       binding: OcrBinding(),
+    ),
+    // Perjalanan Dinas (Business Trip). Dummy data until the API is agreed.
+    GetPage(
+      name: _Paths.BUSINESS_TRIP,
+      page: () => const BusinessTripDashboardView(),
+      binding: BusinessTripDashboardBinding(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_REQUEST,
+      page: () => const TripRequestView(),
+      binding: TripRequestBinding(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_ROUTE,
+      page: () => const RoutePreviewView(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_DETAIL,
+      page: () => const TripDetailView(),
+      binding: TripDetailBinding(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_DRIVE,
+      page: () => const ActiveDriveView(),
+      binding: ActiveDriveBinding(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_VISIT,
+      page: () => const VisitFormView(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_SUMMARY,
+      page: () => const TripSummaryView(),
+      binding: TripSummaryBinding(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_REPORT,
+      page: () => const ExpenseReportView(),
+      binding: ExpenseReportBinding(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_EXPENSES,
+      page: () => const ExpenseCategoryView(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_ALLOWANCE,
+      page: () => const AllowanceDetailView(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_EXPENSE_FORM,
+      page: () => const ExpenseFormView(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_FUEL_FORM,
+      page: () => const FuelReceiptFormView(),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_LETTER,
+      page: () => const TripLetterView(),
+      binding: BindingsBuilder(registerBusinessTripRepository),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_HISTORY,
+      page: () => const TripHistoryView(),
+      binding: BindingsBuilder(registerBusinessTripRepository),
+    ),
+    GetPage(
+      name: _Paths.BUSINESS_TRIP_REPORT_REVIEW,
+      page: () => const ReportReviewView(),
+      binding: TripApprovalBinding(),
     ),
   ];
 }

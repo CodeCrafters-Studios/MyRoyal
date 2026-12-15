@@ -10,6 +10,7 @@ import 'package:MyRoyal/app/modules/ocr/domain/usecases/get_employee_os_usecase.
 import 'package:MyRoyal/base/utils/dialog/app_dialog.dart';
 import 'package:MyRoyal/base/utils/storage/app_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:MyRoyal/base/design/styles.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:collection/collection.dart';
@@ -254,37 +255,26 @@ class OcrController extends GetxController {
                             color: Colors.black,
                             shape: BoxShape.circle,
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
                               '!',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
+                              style: TS.titleMedium.copyWith(color: Colors.white),
                             ),
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Perbedaan Data Scan OCR Terdeteksi',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
+                            style: TS.titleMedium.copyWith(color: Colors.black),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Hasil scan KTP tidak cocok dengan data pengajuan vendor yang terdaftar di sistem.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.black54,
-                      ),
+                      style: TS.bodySmall.copyWith(color: Colors.black54),
                     ),
                     const SizedBox(height: 16),
                     _buildComparisonTable(hrData, ocrData),
@@ -344,23 +334,19 @@ class OcrController extends GetxController {
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-            decoration: const BoxDecoration(
+            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            decoration: BoxDecoration(
               color: Color(0xFFEFEFEF),
               borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
             ),
             child: IntrinsicHeight(
               child: Row(
-                children: const [
+                children: [
                   Expanded(
                     flex: 3,
                     child: Text(
                       'BIDANG DATA',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
+                      style: TS.caption.copyWith(color: Colors.black87),
                     ),
                   ),
                   SizedBox(width: 4),
@@ -370,11 +356,7 @@ class OcrController extends GetxController {
                     flex: 4,
                     child: Text(
                       'DATA SISTEM (HR)',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
+                      style: TS.caption.copyWith(color: Colors.black87),
                     ),
                   ),
                   SizedBox(width: 4),
@@ -384,11 +366,7 @@ class OcrController extends GetxController {
                     flex: 4,
                     child: Text(
                       'HASIL SCAN KTP (OCR)',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
+                      style: TS.caption.copyWith(color: Colors.black87),
                     ),
                   ),
                 ],
@@ -413,11 +391,7 @@ class OcrController extends GetxController {
                       flex: 3,
                       child: Text(
                         item['label']!,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
+                        style: TS.labelSmall.copyWith(color: Colors.black87),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -430,10 +404,7 @@ class OcrController extends GetxController {
                       flex: 4,
                       child: Text(
                         hrVal.isEmpty ? '-' : hrVal,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              isDiff ? FontWeight.bold : FontWeight.normal,
+                        style: (isDiff ? TS.labelSmall : TS.bodyMini).copyWith(
                           decoration: isDiff
                               ? TextDecoration.underline
                               : TextDecoration.none,
@@ -451,10 +422,7 @@ class OcrController extends GetxController {
                       flex: 4,
                       child: Text(
                         ocrVal.isEmpty ? '-' : ocrVal,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              isDiff ? FontWeight.bold : FontWeight.normal,
+                        style: (isDiff ? TS.labelSmall : TS.bodyMini).copyWith(
                           decoration: isDiff
                               ? TextDecoration.underline
                               : TextDecoration.none,
@@ -494,12 +462,9 @@ class OcrController extends GetxController {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         elevation: 0,
                       ),
-                      child: const Text(
+                      child: Text(
                         'Pilih',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
+                        style: TS.labelMedium,
                       ),
                     ),
                   ),
@@ -521,12 +486,9 @@ class OcrController extends GetxController {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         elevation: 0,
                       ),
-                      child: const Text(
+                      child: Text(
                         'Pilih',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
+                        style: TS.labelMedium,
                       ),
                     ),
                   ),

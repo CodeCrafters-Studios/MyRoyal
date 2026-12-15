@@ -603,11 +603,7 @@ class _AttendanceMapState extends State<AttendanceMap>
                             office.inside
                                 ? "DI DALAM AREA ${office.locationName}"
                                 : "DI LUAR AREA ${office.locationName} (${office.distanceToBoundary.toStringAsFixed(1)} m)",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TS.caption.copyWith(color: Colors.white),
                           )),
                       SizedBox(width: 10),
                       Container(
@@ -623,8 +619,7 @@ class _AttendanceMapState extends State<AttendanceMap>
                           widget.controller.isGpsActive.value
                               ? "GPS AKTIF"
                               : "GPS MATI",
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 10),
+                          style: TS.bodyMini.copyWith(color: Colors.white),
                         ),
                       ),
                     ],
@@ -634,20 +629,20 @@ class _AttendanceMapState extends State<AttendanceMap>
                   /// ACCURACY
                   Text(
                     "Akurasi: ± ${accuracy.toStringAsFixed(1)} m",
-                    style: const TextStyle(fontSize: 10),
+                    style: TS.bodyMini,
                   ),
 
                   /// DISTANCE
                   Text(
                     "Jarak ke titik pusat: ${office.distanceToCenter.toStringAsFixed(1)} m",
-                    style: const TextStyle(fontSize: 10),
+                    style: TS.bodyMini,
                   ),
 
                   /// RADIUS
                   if (office.type == "radius")
                     Text(
                       "Radius: ${office.radius.toStringAsFixed(0)} m",
-                      style: const TextStyle(fontSize: 10),
+                      style: TS.bodyMini,
                     ),
 
                   const SizedBox(height: 4),
@@ -660,8 +655,8 @@ class _AttendanceMapState extends State<AttendanceMap>
                         color: Colors.orange,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text("SUSPICIOUS",
-                          style: TextStyle(color: Colors.white, fontSize: 12)),
+                      child: Text("SUSPICIOUS",
+                          style: TS.bodySmall.copyWith(color: Colors.white)),
                     ),
                 ],
               );

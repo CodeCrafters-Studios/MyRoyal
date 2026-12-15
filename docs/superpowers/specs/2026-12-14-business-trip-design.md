@@ -55,8 +55,28 @@ Who approves which step is resolved by the **backend** (it already knows reporti
 Tracking engine (the decision with the most risk):
 
 - **A. `geolocator` (already in the app) + Android foreground service / iOS background location, points buffered on device, uploaded in batches. Free.** Most native work; Samsung battery killers are the risk. **Chosen**, behind one swappable `TripTracker` interface, and **proven first with a spike on the SM-A336E** (2-hour drive, screen locked, app swiped from recents, phone reboot).
-  **Spike pass criteria** (builder's calls, recorded): on the SM-A336E, a ≥ 2-hour drive with the screen locked from start to end; (1) no gap > 2 min while moving; (2) GPS km within ±3 % of the car's odometer; (3) the drive keeps recording after the app is swiped from recents; (4) after a phone reboot, the drive **resumes when the app is next opened** and the gap is flagged — automatic restart after reboot is *not* required. Fail on (1)–(3) → switch to B.
+  **Spike pass criteria** (builder's calls, recorded): on the SM-A336E, a ≥ 2-hour drive with the screen locked from start to end; (1) no gap > 2 min while moving; (2) GPS km within ±3 % of the car's odometer; (3) the drive keeps recording after the app is swiped from recents; (4) after a phone reboot, the drive **resumes when the app is next opened** and the gap is flagged — automatic restart after reboot is *not* required. Fail on (1)–(3) → next level of the fallback ladder below (B is the last level).
 - B. Transistor `flutter_background_geolocation`, ~USD 500 one-time (unconfirmed). Most reliable, least code. **Fallback** if the spike fails — only the tracker implementation changes.
+
+Tracking decisions (stakeholders, 2026-12-15):
+
+| Decision | Status |
+|---|---|
+| Continue using `geolocator` for the initial phase | Approved |
+| 2-hour test drive on the Samsung SM-A336E (Galaxy A33 5G) | Mandatory |
+| Android foreground service for tracking | Mandatory |
+| `TripTracker` abstraction (tracker swappable without touching screens or backend) | Mandatory |
+| Buy the USD 500 library now | No |
+| Buy the library if the test fails | Requires approval (approver still to be named) |
+
+**Tracking fallback ladder (decided 2026-12-15, replaces "fail → switch to B").** The USD 500 is a contingency budget, not a planned cost. Every level must pass the same 2-hour spike criteria above on the SM-A336E before the next level is considered:
+
+1. **Level 1 — `geolocator` + foreground service** with the correct Android setup (service type `location`, ongoing notification, background-location permission). Start here.
+2. **Level 2 — native Android service**: if level 1 fails, move tracking to Kotlin, a `location` foreground service using the Fused Location Provider, sending points to Flutter over a platform channel. Implemented as a second `TripTracker`.
+3. **Level 3 — recovery and battery handling** (built alongside levels 1–2, not only after them): guide the user to set MyRoyal to "Unrestricted" battery use and to Samsung's "Never sleeping apps"; detect that tracking stopped and notify the user; local point store; WorkManager only to sync unsent points and restore trip state — never for continuous GPS sampling; boot receiver plus a trip-status check on app open after a restart.
+4. **Level 4 — paid SDK** (`flutter_background_geolocation`): only if levels 1–3 all fail the criteria. The purchase request must include the test results as evidence and needs approval.
+
+Known limits that no level removes: a Force Stop from Settings ends tracking with no guaranteed restart; after a reboot the gap is flagged and the drive resumes when the app is opened (§4 criterion 4). Builder notes: recent Android versions restrict starting a `location` foreground service from a boot receiver, so the boot receiver should only record the gap and post a notification asking the user to open the app; and Google Play restricts direct battery-exemption prompts (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), so prefer opening the battery settings screen with instructions. Level 2 adds roughly 2 weeks of mobile work plus a re-test, which would move the timeline.
 - C. OpenStreetMap + self-hosted OSRM. Free per request but a server to run and weaker Indonesian travel times. Rejected.
 
 Fuel payment:

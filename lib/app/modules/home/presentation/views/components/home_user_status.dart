@@ -1,25 +1,26 @@
-import 'package:MyRoyal/app/modules/home/presentation/views/components/shimmer_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import 'package:MyRoyal/app/modules/bottomnavbar/presentation/controllers/bottomnavbar_controller.dart';
 import 'package:MyRoyal/app/modules/home/presentation/controllers/home_controller.dart';
 import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/design/styles.dart';
-import 'package:MyRoyal/base/widgets/card/card_app.dart';
-import 'package:MyRoyal/base/widgets/padding.dart';
 import 'package:shimmer/shimmer.dart';
 
+/// "Kehadiran" card on Home: last check-in and check-out on a navy card
+/// with white waves (Figma "00 · Beranda — Revamp (minimalis)").
 class HomeUserStatus extends GetView<HomeController> {
   const HomeUserStatus({super.key});
 
   @override
   Widget build(BuildContext context) {
     return SliverToBoxAdapter(
-      child: Obx(
-        () => EPadding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child:
-              controller.isLoading.value ? _buildLoading() : _buildStatusRow(),
+      child: Padding(
+        padding: REdgeInsets.fromLTRB(20, 20, 20, 0),
+        child: Obx(
+          () => controller.isLoading.value ? _buildLoading() : _buildCard(),
         ),
       ),
     );
@@ -29,180 +30,162 @@ class HomeUserStatus extends GetView<HomeController> {
     return Shimmer.fromColors(
       baseColor: Colors.grey.shade200,
       highlightColor: Colors.grey.shade50,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Align(
-            alignment: Alignment.topLeft,
-            child: EPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: ShimmerText(
-                width: 150.w,
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 88.h,
-                  decoration: BoxDecoration(
-                    color: white,
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                ),
-              ),
-              12.horizontalSpace,
-              Expanded(
-                child: Container(
-                  height: 88.h,
-                  decoration: BoxDecoration(
-                    color: white,
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+      child: Container(
+        height: 141.h,
+        decoration: BoxDecoration(
+          color: white,
+          borderRadius: BorderRadius.circular(20.r),
+        ),
       ),
     );
   }
 
-  Widget _buildStatusRow() {
+  Widget _buildCard() {
+    final data = controller.userData.value.data;
+    final radius = BorderRadius.circular(20.r);
+
+    return Material(
+      color: primary,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _openAttendanceTab,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SvgPicture.asset(
+                'assets/images/img_attendance_wave.svg',
+                fit: BoxFit.fill,
+              ),
+            ),
+            Padding(
+              padding: REdgeInsets.fromLTRB(20, 18, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Kehadiran',
+                          style: TS.labelMedium.copyWith(color: white),
+                        ),
+                      ),
+                      8.horizontalSpace,
+                      Text(
+                        DateFormat('EEEE, d MMM y', 'id_ID')
+                            .format(DateTime.now()),
+                        style: TS.bodySmallMuted
+                            .copyWith(color: white.withOpacity(0.6)),
+                      ),
+                    ],
+                  ),
+                  18.verticalSpace,
+                  IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _TimeColumn(
+                            label: 'Check-in terakhir',
+                            dotColor: green,
+                            time: data.absentStartTime,
+                            day: data.absentStartDay,
+                          ),
+                        ),
+                        Padding(
+                          padding: REdgeInsets.symmetric(
+                              horizontal: 20, vertical: 6),
+                          child: Container(width: 1, color: white),
+                        ),
+                        Expanded(
+                          child: _TimeColumn(
+                            label: 'Check-out terakhir',
+                            dotColor: red,
+                            time: data.absentEndTime,
+                            day: data.absentEndDay,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openAttendanceTab() {
+    if (Get.isRegistered<BottomnavbarController>()) {
+      Get.find<BottomnavbarController>()
+          .selectMenu(BottomnavbarController.attendanceTab);
+    }
+  }
+}
+
+class _TimeColumn extends StatelessWidget {
+  const _TimeColumn({
+    required this.label,
+    required this.dotColor,
+    required this.time,
+    required this.day,
+  });
+
+  final String label;
+  final Color dotColor;
+  final String time;
+  final String day;
+
+  static final _hhmm = RegExp(r'^\d{1,2}:\d{2}');
+
+  /// "07:58:12" -> "07.58". Empty values and the API's "-:-:-" placeholder
+  /// (no attendance yet) -> "--.--".
+  String get _shortTime {
+    final m = _hhmm.firstMatch(time);
+    return m == null ? '--.--' : m.group(0)!.replaceAll(':', '.');
+  }
+
+  /// The API sends "##-##-##" when there is no attendance yet.
+  String get _day => day.isEmpty || day.contains('#') ? '-' : day;
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
             Container(
-              width: 3.w,
-              height: 16.h,
-              decoration: BoxDecoration(
-                gradient: Gradients.primaryAccent(),
-                borderRadius: BorderRadius.circular(4.r),
-              ),
+              width: 6.r,
+              height: 6.r,
+              decoration:
+                  BoxDecoration(color: dotColor, shape: BoxShape.circle),
             ),
-            8.horizontalSpace,
-            Text(
-              'Informasi Kehadiran',
-              style: TS.titleSmall.copyWith(color: primary),
+            6.horizontalSpace,
+            Flexible(
+              child: Text(
+                label,
+                style:
+                    TS.bodySmallMuted.copyWith(color: white.withOpacity(0.7)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
-        12.verticalSpace,
-        Row(
-          children: [
-            Expanded(
-              child: _StatusCard(
-                label: 'Check-in Terakhir',
-                day: controller.userData.value.data.absentStartDay.isNotEmpty
-                    ? controller.userData.value.data.absentStartDay
-                    : '-',
-                time: controller.userData.value.data.absentStartTime.isNotEmpty
-                    ? controller.userData.value.data.absentStartTime
-                    : '00:00:00',
-                accentColor: green,
-                icon: Icons.login_rounded,
-              ),
-            ),
-            12.horizontalSpace,
-            Expanded(
-              child: _StatusCard(
-                label: 'Check-out Terakhir',
-                day: controller.userData.value.data.absentEndDay.isNotEmpty
-                    ? controller.userData.value.data.absentEndDay
-                    : '-',
-                time: controller.userData.value.data.absentEndTime.isNotEmpty
-                    ? controller.userData.value.data.absentEndTime
-                    : '00:00:00',
-                accentColor: red,
-                icon: Icons.logout_rounded,
-              ),
-            ),
-          ],
+        4.verticalSpace,
+        Text(_shortTime, style: TS.headlineSmall.copyWith(color: white)),
+        4.verticalSpace,
+        Text(
+          _day,
+          style: TS.bodySmallMuted.copyWith(color: white.withOpacity(0.6)),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
-    );
-  }
-}
-
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({
-    required this.label,
-    required this.day,
-    required this.time,
-    required this.accentColor,
-    required this.icon,
-  });
-
-  final String label;
-  final String day;
-  final String time;
-  final Color accentColor;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return CardApp(
-      color: white,
-      radius: 14,
-      padding: REdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Icon(
-                  icon,
-                  color: accentColor,
-                  size: 18.w,
-                ),
-              ),
-              8.horizontalSpace,
-              Expanded(
-                child: Text(
-                  label,
-                  style: TS.labelSmall.copyWith(color: greyText),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          10.verticalSpace,
-          Text(
-            day,
-            style: TS.labelMedium.copyWith(
-              color: primary,
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          4.verticalSpace,
-          Row(
-            children: [
-              1.horizontalSpace,
-              Text(
-                "●",
-                style: TS.labelSmall.copyWith(color: accentColor),
-              ),
-              5.horizontalSpace,
-              Text(
-                time,
-                style: TS.labelSmall.copyWith(color: accentColor),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

@@ -3,42 +3,47 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:get/get.dart';
+import 'package:MyRoyal/app/modules/bottomnavbar/presentation/views/components/custom_bottomnavbar.dart';
 import 'package:MyRoyal/app/modules/home/presentation/views/components/home_slide.dart';
-import 'package:MyRoyal/app/modules/home/presentation/views/components/home_user_info.dart';
 import 'package:MyRoyal/app/modules/home/presentation/views/components/home_user_menu.dart';
 import 'package:MyRoyal/app/modules/home/presentation/views/components/home_user_status.dart';
 import 'package:MyRoyal/app/routes/app_pages.dart';
 import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/design/styles.dart';
-import 'package:MyRoyal/base/widgets/image.dart';
-import 'package:MyRoyal/base/widgets/padding.dart';
 import 'package:shimmer/shimmer.dart';
 import '../controllers/home_controller.dart';
 
+/// Beranda (Figma "00 · Beranda — Revamp (minimalis)").
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: bgColor,
+        backgroundColor: white,
         body: Column(
           children: [
-            _buildGradientHeader(context),
+            _buildHeader(context),
             Expanded(
               child: RefreshIndicator(
                 backgroundColor: white,
                 color: secondary,
                 onRefresh: controller.onRefresh,
                 child: CustomScrollView(
-                  scrollDirection: Axis.vertical,
+                  physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    const HomeUserInfo(),
                     const HomeUserStatus(),
                     const HomeUserMenu(),
                     HomeSlide(controller: controller),
+                    // Room for the tab bar that floats over this page.
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: CustomButtomBar.height + bottomInset,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -49,163 +54,165 @@ class HomeView extends GetView<HomeController> {
     );
   }
 
-  /// Premium gradient header with user greeting + notification + logo
-  Widget _buildGradientHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context) {
     final topPadding = MediaQuery.of(context).viewPadding.top;
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: Gradients.primary(),
-        boxShadow: [
-          BoxShadow(
-            color: primary.withOpacity(0.25),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [primary, primary2],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(20.w, topPadding + 4.h, 20.w, 10.h),
+      child: Row(
+        children: [
+          Expanded(child: _buildGreeting()),
+          12.horizontalSpace,
+          _buildNotifications(),
+          10.horizontalSpace,
+          _buildAvatar(),
         ],
       ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, topPadding + 14, 16, 16),
-        child: Row(
+    );
+  }
+
+  static String _greeting(DateTime now) {
+    final h = now.hour;
+    if (h < 11) return 'Selamat pagi,';
+    if (h < 15) return 'Selamat siang,';
+    if (h < 18) return 'Selamat sore,';
+    return 'Selamat malam,';
+  }
+
+  Widget _buildGreeting() {
+    return Obx(() {
+      if (controller.isLoading.value) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(child: _buildTitle()),
-            _buildNotifications(),
-            12.horizontalSpace,
-            _buildLogo(),
+            _shimmerBar(90.w, 12.h),
+            6.verticalSpace,
+            _shimmerBar(150.w, 20.h),
+            6.verticalSpace,
+            _shimmerBar(110.w, 12.h),
           ],
+        );
+      }
+      final data = controller.userData.value.data;
+      final meta = [data.employeeNumber, data.position, data.department]
+          .where((s) => s.isNotEmpty)
+          .join(' · ');
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          20.verticalSpace,
+          Text(
+            _greeting(DateTime.now()),
+            style: TS.bodySmallMuted.copyWith(color: white),
+          ),
+          2.verticalSpace,
+          Text(
+            data.fullName,
+            style: TS.titleMedium.copyWith(color: white),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (meta.isNotEmpty) ...[
+            2.verticalSpace,
+            Text(
+              meta,
+              style: TS.bodySmallMuted.copyWith(color: white),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ],
+      );
+    });
+  }
+
+  Widget _shimmerBar(double width, double height) {
+    return Shimmer.fromColors(
+      baseColor: Colors.white24,
+      highlightColor: Colors.white38,
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: Colors.white24,
+          borderRadius: BorderRadius.circular(6.r),
         ),
       ),
     );
   }
 
-  Widget _buildNotifications() {
-    return Obx(
-      () => controller.isLoading.value
-          ? Shimmer.fromColors(
-              baseColor: Colors.white24,
-              highlightColor: Colors.white38,
-              child: Container(
-                width: 25.w,
-                height: 25.h,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-              ),
-            )
-          : GestureDetector(
-              onTap: () => Get.toNamed(Routes.NOTIFICATIONS),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 24.w,
-                    height: 24.h,
-                    child: SvgPicture.asset(
-                      'assets/icons/ic_notifications.svg',
-                      width: 20.w,
-                      height: 20.w,
-                      fit: BoxFit.scaleDown,
-                    ),
-                  ),
-                  if (controller.userData.value.data.countNotification != 0)
-                    Positioned(
-                      top: -6,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: secondary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          controller.userData.value.data.countNotification
-                              .toString(),
-                          style: TS.caption.copyWith(
-                            color: white,
-                            fontSize: 9.sp,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-    );
-  }
-
-  Widget _buildTitle() {
-    return Obx(
-      () => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          controller.isLoading.value
-              ? Shimmer.fromColors(
-                  baseColor: Colors.white24,
-                  highlightColor: Colors.white38,
-                  child: Container(
-                    width: 130.w,
-                    height: 12.h,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(6.r),
-                    ),
-                  ),
-                )
-              : Text(
-                  "Hi, Selamat Datang! 👋",
-                  style: TS.bodyMedium.copyWith(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-          4.verticalSpace,
-          controller.isLoading.value
-              ? Shimmer.fromColors(
-                  baseColor: Colors.white24,
-                  highlightColor: Colors.white38,
-                  child: Container(
-                    width: 100.w,
-                    height: 16.h,
-                    margin: const EdgeInsets.only(top: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(6.r),
-                    ),
-                  ),
-                )
-              : Text(
-                  controller.userData().data.fullName,
-                  style: TS.titleSmall.copyWith(
-                    color: white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-        ],
+  /// 40px circle with a gold hairline, used by the bell and the avatar.
+  Widget _goldRing({required Widget child, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40.r,
+        height: 40.r,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: secondary, width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: child,
       ),
     );
   }
 
-  Widget _buildLogo() {
-    return Obx(
-      () => controller.isLoading.value
-          ? Shimmer.fromColors(
-              baseColor: Colors.white24,
-              highlightColor: Colors.white38,
-              child: Container(
-                width: 50.w,
-                height: 50.h,
-                color: Colors.white24,
-              ),
-            )
-          : EPadding(
-              padding: const EdgeInsets.only(right: 4),
-              child: EImages(
-                name: "assets/images/img_logo.png",
-                height: 50.h,
-              ),
+  Widget _buildNotifications() {
+    return Obx(() {
+      final hasUnread = !controller.isLoading.value &&
+          controller.userData.value.data.countNotification != 0;
+      return _goldRing(
+        onTap: () => Get.toNamed(Routes.NOTIFICATIONS),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            SvgPicture.asset(
+              'assets/icons/ic_notifications.svg',
+              width: 20.r,
+              height: 20.r,
+              colorFilter: const ColorFilter.mode(bgColor, BlendMode.srcIn),
             ),
+            if (hasUnread)
+              Positioned(
+                top: -1.r,
+                right: -1.r,
+                child: Container(
+                  width: 8.r,
+                  height: 8.r,
+                  decoration: BoxDecoration(
+                    color: red,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: white, width: 1.5),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildAvatar() {
+    return _goldRing(
+      onTap: () => Get.toNamed(Routes.PROFILE),
+      child: ClipOval(
+        child: Image.asset(
+          'assets/images/img_logo.png',
+          width: 38.r,
+          height: 38.r,
+          fit: BoxFit.cover,
+        ),
+      ),
     );
   }
 }

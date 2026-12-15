@@ -78,11 +78,8 @@ class OcrView extends GetView<OcrController> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Scan KTP (Depan)',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold),
+          Text('Scan KTP (Depan)',
+              style: TS.titleLarge.copyWith(color: Colors.white),
               textAlign: TextAlign.center),
           const SizedBox(height: 18),
           Expanded(
@@ -98,10 +95,8 @@ class OcrView extends GetView<OcrController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('Tips:',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold)),
+                            Text('Tips:',
+                                style: TS.titleSmall.copyWith(color: Colors.white)),
                             const SizedBox(height: 6),
                             _buildTip('Jaga jarak kamera sekitar 20–30 cm'),
                             _buildTip('Pastikan seluruh bagian KTP terlihat'),
@@ -121,9 +116,8 @@ class OcrView extends GetView<OcrController> {
           Center(
               child: GestureDetector(
             onTap: () => controller.pickImage(ImageSource.gallery),
-            child: const Text('Pilih dari Galeri',
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+            child: Text('Pilih dari Galeri',
+                style: TS.titleSmall.copyWith(color: Colors.white)),
           )),
           const SizedBox(height: 16),
         ],
@@ -336,8 +330,8 @@ class OcrView extends GetView<OcrController> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 12),
-            const Text('Pembacaan KTP',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            Text('Pembacaan KTP',
+                style: TS.titleLarge),
             const SizedBox(height: 24),
             Expanded(
               child: Column(
@@ -354,12 +348,12 @@ class OcrView extends GetView<OcrController> {
                         size: 56, color: Color(0xFF00AFA6)),
                   ),
                   const SizedBox(height: 24),
-                  const Text('Sedang Membaca KTP',
+                  Text('Sedang Membaca KTP',
                       style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                          TS.titleMedium),
                   const SizedBox(height: 8),
-                  const Text('Mohon tunggu beberapa saat...',
-                      style: TextStyle(color: Colors.black54)),
+                  Text('Mohon tunggu beberapa saat...',
+                      style: TS.bodyMedium.copyWith(color: Colors.black54)),
                   const SizedBox(height: 24),
                   Obx(() => LinearProgressIndicator(
                       value: controller.readingProgress.value,
@@ -410,13 +404,13 @@ class OcrView extends GetView<OcrController> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
-                children: const [
+                children: [
                   Icon(Icons.check_circle, color: Colors.green),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                         'Data berhasil dibaca. Silakan periksa kembali data Anda',
-                        style: TextStyle(color: Colors.black87)),
+                        style: TS.bodyMedium.copyWith(color: Colors.black87)),
                   ),
                 ],
               ),
@@ -637,7 +631,7 @@ class OcrView extends GetView<OcrController> {
           readOnly: readOnly,
           enabled: enabled,
           onTap: enabled ? onTap : null,
-          style: const TextStyle(color: Colors.black87),
+          style: TS.bodyMedium.copyWith(color: Colors.black87),
           decoration: InputDecoration(
             labelText: label,
             filled: true,
@@ -659,12 +653,8 @@ class OcrView extends GetView<OcrController> {
               borderSide: BorderSide(color: Colors.grey.shade300),
             ),
             isDense: true,
-            labelStyle: TextStyle(
-              color: Colors.grey,
-            ),
-            floatingLabelStyle: TextStyle(
-              color: primary,
-            ),
+            labelStyle: TS.bodyMedium.copyWith(color: Colors.grey),
+            floatingLabelStyle: TS.bodyMedium.copyWith(color: primary),
           ),
         ),
       );
@@ -708,7 +698,7 @@ class OcrView extends GetView<OcrController> {
           const Icon(Icons.check_circle, color: Color(0xFF00AFA6), size: 20),
           const SizedBox(width: 8),
           Expanded(
-              child: Text(text, style: const TextStyle(color: Colors.white70))),
+              child: Text(text, style: TS.bodyMedium.copyWith(color: Colors.white70))),
         ],
       ),
     );

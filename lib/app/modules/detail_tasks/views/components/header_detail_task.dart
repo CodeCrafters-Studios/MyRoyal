@@ -34,10 +34,7 @@ class HeaderDetailTask extends StatelessWidget {
                 flex: 2,
                 child: Text(
                   title,
-                  style: TS.titleMedium.copyWith(
-                    color: primary,
-                    fontSize: 18.dm,
-                  ),
+                  style: TS.titleMedium.copyWith(color: primary),
                 ),
               ),
               Container(

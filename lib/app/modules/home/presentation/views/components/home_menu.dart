@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:MyRoyal/app/modules/home/domain/entities/menu.dart';
 import 'package:MyRoyal/app/modules/home/presentation/controllers/home_controller.dart';
 import 'package:MyRoyal/app/routes/app_pages.dart';
+import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/design/styles.dart';
 import 'package:MyRoyal/base/utils/dialog/app_dialog.dart';
 import 'package:MyRoyal/base/utils/storage/app_storage.dart';
@@ -20,6 +21,14 @@ class HomeMenu extends GetView<HomeController> {
 
   final Menu menu;
   final AppStorage appStorage;
+
+  /// Tile width in the "Semua Fitur" grid.
+  static double get width => 76.w;
+
+  /// How far the "Baru" badge rises above the tile.
+  static double get badgeOverhang => 6.r;
+
+  static const _tileColor = Color(0xFFF1F3F9);
 
   @override
   Widget build(BuildContext context) {
@@ -120,27 +129,67 @@ class HomeMenu extends GetView<HomeController> {
           case 8:
             Get.toNamed(Routes.OCR);
             break;
+          case 9:
+            Get.toNamed(Routes.BUSINESS_TRIP);
+            break;
           default:
             Get.to(() => const ComingSoonScreen());
             break;
         }
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            height: 46.h,
-            padding: REdgeInsets.all(4),
-            child: Center(
-              child: SvgPicture.asset('assets/icons/${menu.code}.svg'),
+      // Top inset keeps the "Baru" badge (which sits 6px above the tile)
+      // inside InkWellTap's clip; the grid subtracts it from the row gap.
+      child: Padding(
+        padding: EdgeInsets.only(top: badgeOverhang),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 60.r,
+                  height: 60.r,
+                  decoration: BoxDecoration(
+                    color: _tileColor,
+                    borderRadius: BorderRadius.circular(18.r),
+                  ),
+                  alignment: Alignment.center,
+                  child: SvgPicture.asset(
+                    'assets/icons/${menu.code}.svg',
+                    width: 36.r,
+                    height: 36.r,
+                  ),
+                ),
+                if (menu.isNew)
+                  Positioned(
+                    top: -badgeOverhang,
+                    right: -8.r,
+                    child: Container(
+                      padding:
+                          REdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: red,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        'Baru',
+                        style: TS.caption.copyWith(color: white),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ),
-          Text(
-            menu.name,
-            textAlign: TextAlign.center,
-            style: TS.caption,
-          ),
-        ],
+            8.verticalSpace,
+            Text(
+              menu.name,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TS.bodySmallMuted.copyWith(color: appTextColor),
+            ),
+          ],
+        ),
       ),
     );
   }

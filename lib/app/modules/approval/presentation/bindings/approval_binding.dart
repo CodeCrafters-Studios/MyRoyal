@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:MyRoyal/app/modules/approval/data/datasources/remote_data.dart';
 import 'package:MyRoyal/app/modules/approval/data/repositories/approval_repository_impl.dart';
 import 'package:MyRoyal/app/modules/approval/domain/usecases/get_leave_approval_usecase.dart';
+import 'package:MyRoyal/app/modules/business_trip/presentation/bindings/business_trip_binding.dart';
 import 'package:MyRoyal/app/modules/leave_summary/data/datasources/remote_data.dart';
 import 'package:MyRoyal/app/modules/leave_summary/data/repositories/leave_repository_impl.dart';
 import 'package:MyRoyal/app/modules/leave_summary/domain/usecases/action_form_leave_usecase.dart';
@@ -46,5 +47,7 @@ class ApprovalBinding extends Bindings {
             getLeaveApprovalUsecase: Get.find(),
             appDialog: Get.find<AppDialogImpl>()),
       );
+    // "Perjalanan Dinas" tab (design doc §7.4).
+    TripApprovalBinding().dependencies();
   }
 }

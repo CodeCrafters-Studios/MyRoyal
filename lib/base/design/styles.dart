@@ -174,7 +174,26 @@ class Corners {
   static BorderRadius get xxlBorder => BorderRadius.all(xxlRadius);
 }
 
-// Default Material Text Styles
+/// MyRoyal typography standard — the ONLY source of text styles.
+///
+/// Rules (see docs/TYPOGRAPHY.md):
+/// - Use a `TS.*` token as-is. `copyWith` may change `color`, `height`,
+///   `decoration` — never `fontSize`, `fontWeight` or `fontFamily`.
+/// - No raw `TextStyle(...)` and no `fontSize:` in feature code.
+/// - If no token fits, add one here instead of overriding in a view.
+///
+/// Scale (Montserrat, .sp):
+///   headlineSmall 24/700  page hero / big metric
+///   titleLarge    20/700  section hero, summary title
+///   titleMedium   16/700  card / sheet title
+///   titleSmall    14/700  list-item title, amounts
+///   labelLarge    14/600  buttons, row labels
+///   labelMedium   12/600  chips, tabs, links
+///   labelSmall    11/600  badges
+///   bodyMedium    14/500  body text
+///   bodySmall     12/500  secondary body
+///   bodySmallMuted 12/400 grey supporting / helper text
+///   caption       10/600  tiny meta (weekday, month)
 class TS {
   static TextStyle ts = TextStyle(
     fontFamily: AppConfig.fontFamily,
@@ -251,6 +270,11 @@ class TS {
         fontSize: 12.sp,
         letterSpacing: 0,
         fontWeight: FontWeight.w500,
+      );
+  /// Grey, regular-weight supporting text (subtitles, helper text, meta).
+  static TextStyle get bodySmallMuted => bodySmall.copyWith(
+        color: greyText,
+        fontWeight: FontWeight.w400,
       );
   static TextStyle get bodyMini => ts.copyWith(
         fontSize: 10.sp,
