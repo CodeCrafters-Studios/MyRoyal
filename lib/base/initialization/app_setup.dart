@@ -25,6 +25,8 @@ import 'package:MyRoyal/base/festive/app_icon_switcher.dart';
 import 'package:MyRoyal/base/festive/festive_asset_cache.dart';
 import 'package:MyRoyal/base/festive/festive_event_service.dart';
 import 'package:MyRoyal/base/initialization/firebase_remote_config.dart';
+import 'package:MyRoyal/base/initialization/start_route.dart';
+import 'package:MyRoyal/app/shared/services/in_app_review_service.dart';
 import 'package:MyRoyal/base/services/http_service.dart';
 import 'package:MyRoyal/base/utils/app_utils.dart';
 import 'package:MyRoyal/base/utils/biometrics.dart';
@@ -65,6 +67,10 @@ Future<void> setupAndRunApp(
   // Configure global app tools before launching the app
   await configureApp(environment);
 
+  // Pick the first screen now, while Android's launch screen (with the
+  // possibly festive app icon) is still showing: no second splash.
+  await _prepareStart(environment);
+
   // Build the widget
   final appWidget = appBuilder(environment);
 
@@ -90,6 +96,23 @@ Future<void> setupAndRunApp(
 
   // Home screen attendance widget: launch taps + shared storage (EPIC 02).
   unawaited(startAttendanceWidget());
+}
+
+Future<void> _prepareStart(EnvironmentConfig environment) async {
+  try {
+    final appStorage = Get.find<AppStorage>();
+    // Drives the in-app review prompt; counted once per cold start.
+    await InAppReviewService().incrementUsageCount(appStorage);
+    final device = await Get.find<DeviceInfo>().info();
+    StartRoute.value = chooseStartRoute(
+      isProduction: environment.environment == EnvironmentType.production,
+      isPhysicalDevice: device.isPhysicalDevice,
+      savedRoute: await Get.find<InitialRouteImpl>().route,
+    );
+  } catch (e) {
+    // Welcome screen re-checks the route itself, so this is only slower.
+    AppUtils.logApp('START ROUTE FAILED, falling back to splash: $e');
+  }
 }
 
 Future<void> remoteMessageHandler(RemoteMessage message) async {

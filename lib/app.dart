@@ -17,6 +17,7 @@ import 'package:MyRoyal/base/config/environment_config.dart';
 import 'package:MyRoyal/app/modules/bottomnavbar/presentation/controllers/bottomnavbar_controller.dart';
 import 'package:MyRoyal/base/design/styles.dart';
 import 'package:MyRoyal/base/festive/festive_event_service.dart';
+import 'package:MyRoyal/base/initialization/start_route.dart';
 import 'package:MyRoyal/base/initialization/firebase_messaging_callbacks.dart';
 import 'package:MyRoyal/base/utils/app_utils.dart';
 import 'package:MyRoyal/base/widgets/others/overlay_log_button.dart';
@@ -254,7 +255,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       },
       getPages: AppPages.routes,
       initialBinding: InitialBinding(),
-      initialRoute: Routes.SPLASH,
+      // Decided in setupAndRunApp; no Flutter-drawn splash before it.
+      initialRoute: StartRoute.value,
       // locale: const Locale('id_ID'),
       // translationsKeys: AppTranslation.translations,
     );

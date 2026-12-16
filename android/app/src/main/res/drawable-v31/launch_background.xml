@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: the system draws its own launch screen with the launcher
+     icon (the active festive alias's icon), so keep this a plain background.
+     Do not set windowSplashScreenAnimatedIcon in the theme: it would pin a
+     fixed icon and lose the festive one. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="?android:colorBackground" />
+
+    <!-- You can insert your own image assets here -->
+    <!-- <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@mipmap/launch_image" />
+    </item> -->
+</layer-list>

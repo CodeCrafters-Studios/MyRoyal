@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:MyRoyal/app/shared/services/in_app_review_service.dart';
 import 'package:MyRoyal/base/config/app_config.dart';
 import 'package:MyRoyal/base/config/environment_config.dart';
 import 'package:MyRoyal/base/festive/festive_asset_cache.dart';
@@ -16,7 +15,6 @@ import 'package:MyRoyal/base/utils/initial_route.dart';
 import 'package:MyRoyal/base/utils/storage/app_storage.dart';
 import 'package:MyRoyal/base/utils/dialog/app_dialog.dart';
 
-
 class SplashController extends GetxController {
   SplashController({
     required this.appStorage,
@@ -29,7 +27,6 @@ class SplashController extends GetxController {
   final DeviceInfo deviceInfo;
   final FestiveEventService? festiveEvents;
   final FestiveAssetCache? festiveAssets;
-  final RxBool isLoading = false.obs;
 
   /// Holiday splash background, set only when it is already downloaded.
   final Rxn<File> festiveSplashFile = Rxn<File>();
@@ -62,28 +59,17 @@ class SplashController extends GetxController {
       }
     }
 
-    final everLogin = await appStorage.read('ever-login');
-
-    // Track usage count on startup
-    final reviewService = InAppReviewService();
-    await reviewService.incrementUsageCount(appStorage);
-
-    isLoading.value = true;
-    await Future.delayed(const Duration(milliseconds: 800));
-
+    // Normally startup already opened the right screen (see StartRoute), so
+    // this only matters as a fallback: anyone but a first-run user moves on.
     await checkRoutes();
-
-    if (everLogin == null) {
-      isLoading.value = false;
-    }
   }
 
   Future<void> _loadFestiveSplash() async {
     final events = festiveEvents;
     final assets = festiveAssets;
     if (events == null || assets == null) return;
-    festiveSplashFile.value =
-        await festive_splash.festiveSplashFile(events.activeEvent.value, assets);
+    festiveSplashFile.value = await festive_splash.festiveSplashFile(
+        events.activeEvent.value, assets);
   }
 
   Future<void> checkRoutes() async {

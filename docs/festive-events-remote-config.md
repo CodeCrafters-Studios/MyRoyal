@@ -63,7 +63,7 @@ Each value is a JSON string. An empty or broken value means "no holiday".
 |---|---|
 | `headerImageUrl` | Home header background, behind a dark overlay. |
 | `headerLottieUrl` | Home header animation, plays once. |
-| `splashImageUrl` | Splash background, only once the image has been downloaded. |
+| `splashImageUrl` | Background of the first-run Welcome screen, only once the image has been downloaded. Returning users skip straight from Android's launch screen (which shows the holiday app icon) to Home or Login, so they never see it. |
 | `accentColor` | `#RRGGBB`. Tints the notification badge on Home. |
 | `greeting.imageUrl` | Popup shown once per event, on the first Home visit. |
 
