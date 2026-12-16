@@ -68,19 +68,10 @@ class PayrollView extends GetView<PayrollController> {
                     }),
               ),
               ButtonPrimary(
-                fullWidth: true,
-                isLoading: controller.isLoading.value,
-                margin: const EdgeInsets.only(bottom: 30),
-                onPressed: () => controller.generateCodeRes.value.isEmpty
-                    ? controller.generateCode(
-                        controller.payrollPeriod.value.isEmpty
-                            ? controller.payrollPeriodListRes[0].periodId
-                            : controller.selectedPeriodId.value,
-                        controller.payrollPeriod.value.isEmpty
-                            ? controller.payrollPeriodListRes[0].value
-                            : controller.payrollPeriod.value,
-                      )
-                    : controller.downloadSlipUrl(
+                  fullWidth: true,
+                  isLoading: controller.isLoading.value,
+                  margin: const EdgeInsets.only(bottom: 30),
+                  onPressed: () => controller.termsSlip(
                         controller.payrollPeriod.value.isEmpty
                             ? controller.payrollPeriodListRes[0].value
                             : controller.payrollPeriod.value,
@@ -91,10 +82,11 @@ class PayrollView extends GetView<PayrollController> {
                             ? controller.payrollPeriodListRes[0].periodId
                             : controller.selectedPeriodId.value,
                       ),
-                text: controller.generateCodeRes.value.isEmpty
-                    ? 'Buat kata sandi'
-                    : 'Lanjut',
-              ),
+                  text: 'Lanjut'
+                  // controller.generateCodeRes.value.isEmpty
+                  //     ? 'Buat kata sandi'
+                  //     : 'Lanjut',
+                  ),
             ],
           ),
         ),

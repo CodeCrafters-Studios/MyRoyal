@@ -112,11 +112,11 @@ class PayrollController extends GetxController {
     isObsecureText.value = !isObsecureText.value;
   }
 
-  Future<void> downloadSlipUrl(
+  void termsSlip(
       String payrollPeriod, String fileName, String payrollPeriodID) async {
     appDialog.showInfoDialog(
-      title: 'Disclaimer',
-      description: '''
+        title: 'Disclaimer',
+        description: '''
 🔒 DISCLAIMER – KERAHASIAAN SLIP GAJI
 
 Slip gaji ini merupakan dokumen bersifat rahasia yang hanya diperuntukkan bagi karyawan yang bersangkutan dan tidak untuk disebarluaskan kepada pihak manapun di luar kepentingan pribadi dan internal perusahaan.
@@ -131,44 +131,53 @@ Setiap pelanggaran terhadap kebijakan kerahasiaan ini akan dikenakan sanksi sesu
 
 Format Password PDF: bersumber dari pembuatan kata sandi
 ''',
-      textButton: 'Unduh',
-      isLoading: isLoading.value,
-      onPress: () async {
-        Get.back();
+        textButton: 'Unduh',
+        isLoading: isLoading.value,
+        onPress: () {
+          Get.back();
+          downloadSlipUrl(payrollPeriod, fileName, payrollPeriodID);
+        });
+  }
 
-        isLoading.value = true;
+  Future<void> downloadSlipUrl(
+      String payrollPeriod, String fileName, String payrollPeriodID) async {
+    isLoading.value = true;
 
-        await Future.delayed(Duration(milliseconds: 200));
+    await Future.delayed(Duration(milliseconds: 200));
 
-        try {
-          final result = await payrollDownloadUrlUsecase(
-            PayrollPeriodParamsModel(
-              payrollPeriod: payrollPeriod,
-              filename: fileName,
-              periodID: payrollPeriodID,
-            ),
-          );
+    try {
+      final result = await payrollDownloadUrlUsecase(
+        PayrollPeriodParamsModel(
+          payrollPeriod: payrollPeriod,
+          filename: fileName,
+          periodID: payrollPeriodID,
+        ),
+      );
 
-          result.fold(
-            (l) {
-              final error = l.properties.first;
+      result.fold(
+        (l) {
+          final error = l.properties.first;
 
-              if (error is ApiException) {
-                AppUtils.logApp('SERVER ERROR ::: ${error.message}');
-              } else {
-                AppUtils.logApp('SERVER ERROR ::: $error');
-              }
-            },
-            (r) => appDialog.showSuccessSnackBar(
-                description: 'Berhasil Mengunduh Dokumen'),
-          );
-        } catch (e) {
-          AppUtils.logApp("Controller error: $e");
-        } finally {
-          isLoading.value = false;
-        }
-      },
-    );
+          if (error is ApiException) {
+            AppUtils.logApp('SERVER ERROR ::: ${error.message}');
+          } else {
+            AppUtils.logApp('SERVER ERROR ::: $error');
+          }
+        },
+        (r) async {
+          appDialog.showSuccessSnackBar(
+              description: 'Berhasil Mengunduh Dokumen');
+
+          await Future.delayed(Duration(milliseconds: 800));
+
+          generateCode(payrollPeriodID, payrollPeriod);
+        },
+      );
+    } catch (e) {
+      AppUtils.logApp("Controller error: $e");
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> generateCode(String payrollPeriodID, String valueMonth) async {
