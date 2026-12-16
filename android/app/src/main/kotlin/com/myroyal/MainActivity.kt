@@ -1,6 +1,8 @@
 package com.myroyal
 
 import android.app.NotificationChannel
+import android.content.Intent
+import android.content.IntentSender
 import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
@@ -11,6 +13,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterFragmentActivity() {
+    private val iconSwitchGate = IconSwitchGate()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         createNotificationChannel()
@@ -38,9 +42,40 @@ class MainActivity: FlutterFragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) {
+        if (iconSwitchGate.shouldApplyOnStop(isChangingConfigurations)) {
             AppIconController.applyIfNeeded(applicationContext)
         }
+    }
+
+    // A picker/camera opened for a result also stops this activity; hold the
+    // icon switch until the result is back (see IconSwitchGate).
+    // requestCode < 0 is a plain startActivity, which expects no result.
+    @Deprecated("Tracks pending results for IconSwitchGate")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (requestCode >= 0) iconSwitchGate.onStartForResult()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    @Deprecated("Tracks pending results for IconSwitchGate")
+    override fun startIntentSenderForResult(
+        intent: IntentSender,
+        requestCode: Int,
+        fillInIntent: Intent?,
+        flagsMask: Int,
+        flagsValues: Int,
+        extraFlags: Int,
+        options: Bundle?
+    ) {
+        if (requestCode >= 0) iconSwitchGate.onStartForResult()
+        super.startIntentSenderForResult(
+            intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options
+        )
+    }
+
+    @Deprecated("Tracks pending results for IconSwitchGate")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        iconSwitchGate.onResult()
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     // Keep in sync with pushNotificationChannel in

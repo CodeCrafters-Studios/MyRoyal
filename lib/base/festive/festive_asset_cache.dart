@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:MyRoyal/base/utils/app_utils.dart';
 
 /// Holiday images and animations on disk. Shares `DefaultCacheManager` with
 /// `CachedNetworkImage`, so a pre-cached header image loads without network.
 abstract class FestiveAssetCache {
-  /// Downloads [urls] into the cache. May throw; callers guard it.
+  /// Downloads [urls] into the cache. A URL that fails is skipped, so one
+  /// broken asset never blocks the others.
   Future<void> precache(List<String> urls);
 
   /// The cached file for [url], or `null` if it isn't downloaded yet.
@@ -23,7 +25,11 @@ class DefaultFestiveAssetCache implements FestiveAssetCache {
   Future<void> precache(List<String> urls) async {
     for (final url in urls) {
       if (await cachedFile(url) != null) continue;
-      await _cacheManager.downloadFile(url);
+      try {
+        await _cacheManager.downloadFile(url);
+      } catch (e) {
+        AppUtils.logApp('FESTIVE ASSET DOWNLOAD FAILED: $url $e');
+      }
     }
   }
 
