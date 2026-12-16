@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navy of the Royal Corp logo disc, so the foreground blends into the background. -->
+    <color name="ic_launcher_natal_background">#313352</color>
+    <color name="ic_launcher_tahun_baru_background">#313352</color>
+</resources>
