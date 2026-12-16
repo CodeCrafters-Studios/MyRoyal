@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:MyRoyal/base/festive/festive_asset_cache.dart';
+import 'package:MyRoyal/base/festive/festive_event_service.dart';
+import 'package:MyRoyal/base/festive/festive_greeting.dart';
 import 'package:MyRoyal/app/shared/services/in_app_review_service.dart';
 import 'package:get/get.dart';
 import 'package:MyRoyal/app/modules/home/data/models/banner_event_model.dart';
@@ -153,7 +158,26 @@ class HomeController extends GetxController {
     inAppReviewService.checkAndTriggerUsageReview(appStorage,
         minAppUsageCount: 5);
 
+    _maybeShowFestiveGreeting();
+
     // _getArticles();
+  }
+
+  FestiveGreeting? _festiveGreeting;
+
+  /// Holiday greeting popup, once per holiday; waits while another dialog
+  /// (update, review) is open.
+  void _maybeShowFestiveGreeting() {
+    if (!Get.isRegistered<FestiveEventService>()) return;
+    final greeting = _festiveGreeting ??= FestiveGreeting(
+      storage: appStorage,
+      dialog: appDialog,
+      assetCache: DefaultFestiveAssetCache(),
+      isDialogOpen: () => Get.isDialogOpen ?? false,
+    );
+    unawaited(
+      greeting.maybeShow(Get.find<FestiveEventService>().activeEvent.value),
+    );
   }
 
   void _getAllMenu() {
