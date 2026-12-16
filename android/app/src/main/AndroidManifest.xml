@@ -114,7 +114,7 @@ package="com.myroyal">
             android:exported="true"
             android:enabled="false"
             android:icon="@mipmap/ic_launcher_tahun_baru"
-            android:roundIcon="@mipmap/ic_launcher_tahun_baru">
+            android:roundIcon="@mipmap/ic_launcher_tahun_baru_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -163,7 +163,7 @@ package="com.myroyal">
             android:exported="true"
             android:enabled="false"
             android:icon="@mipmap/ic_launcher_natal"
-            android:roundIcon="@mipmap/ic_launcher_natal">
+            android:roundIcon="@mipmap/ic_launcher_natal_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
