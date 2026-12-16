@@ -77,7 +77,7 @@ Each value is a JSON string. An empty or broken value means "no holiday".
 
 - Config is fetched at app start (at most once an hour), and realtime updates arrive while the
   app is open.
-- The launcher icon changes **the next time the user leaves the app**.
+- The launcher icon changes **the next time the user leaves the app from Home** (the Beranda tab with no popup open) or from splash/login. Switching restarts the app from splash on the next tap, so it never happens when the user leaves mid-task from another screen, or while a camera/picker is open.
 - Theme images are downloaded up to 3 days before `start`. On the very first launch of a holiday,
   the splash may still show the normal background.
 

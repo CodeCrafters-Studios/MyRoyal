@@ -9,11 +9,15 @@ import 'package:MyRoyal/base/festive/app_icon_switcher.dart';
 import 'package:MyRoyal/base/festive/festive_asset_cache.dart';
 import 'package:MyRoyal/base/festive/festive_event_service.dart';
 import 'package:MyRoyal/base/initialization/firebase_remote_config.dart';
+import 'package:MyRoyal/app/routes/app_pages.dart';
 
 class FakeIconSwitcher implements AppIconSwitcher {
   final keys = <String>[];
+  final allowed = <bool>[];
   @override
   Future<void> setDesiredIcon(String key) async => keys.add(key);
+  @override
+  Future<void> setSwitchAllowed(bool value) async => allowed.add(value);
 }
 
 class FakeAssetCache implements FestiveAssetCache {
@@ -53,7 +57,8 @@ void main() {
   late DateTime now;
   late String config;
 
-  FestiveEventService build({FakeAssetCache? assetCache}) => FestiveEventService(
+  FestiveEventService build({FakeAssetCache? assetCache}) =>
+      FestiveEventService(
         readRaw: () => config,
         configUpdates: updates.stream,
         now: () => now,
@@ -189,5 +194,84 @@ void main() {
         'festive_events_dev');
     expect(MellotippetFirebaseRemoteConfig.festiveEventsKey(isDev: false),
         'festive_events');
+  });
+
+  group('isSafeScreenForIconSwitch', () {
+    test('Home tab with nothing on top is safe', () {
+      expect(
+          isSafeScreenForIconSwitch(
+              route: Routes.BOTTOMNAVBAR, tabIndex: 0, overlayOpen: false),
+          isTrue);
+    });
+
+    test('other tabs are not safe', () {
+      expect(
+          isSafeScreenForIconSwitch(
+              route: Routes.BOTTOMNAVBAR, tabIndex: 1, overlayOpen: false),
+          isFalse);
+    });
+
+    test('a dialog or sheet over Home is not safe', () {
+      expect(
+          isSafeScreenForIconSwitch(
+              route: Routes.BOTTOMNAVBAR, tabIndex: 0, overlayOpen: true),
+          isFalse);
+    });
+
+    test('splash, login and onboarding are safe', () {
+      for (final route in [Routes.SPLASH, Routes.LOGIN, Routes.ONBOARDING]) {
+        expect(
+            isSafeScreenForIconSwitch(
+                route: route, tabIndex: 3, overlayOpen: false),
+            isTrue,
+            reason: route);
+      }
+    });
+
+    test('any pushed feature screen is not safe', () {
+      expect(
+          isSafeScreenForIconSwitch(
+              route: Routes.NOTIFICATIONS, tabIndex: 0, overlayOpen: false),
+          isFalse);
+    });
+  });
+
+  group('onScreenChanged', () {
+    test('sends the safety flag', () async {
+      final service = build();
+      await service.onScreenChanged(
+          route: Routes.BOTTOMNAVBAR, tabIndex: 0, overlayOpen: false);
+      await service.onScreenChanged(
+          route: Routes.NOTIFICATIONS, tabIndex: 0, overlayOpen: false);
+      expect(switcher.allowed, [true, false]);
+    });
+
+    test('only sends when the flag changes', () async {
+      final service = build();
+      await service.onScreenChanged(
+          route: Routes.SPLASH, tabIndex: 0, overlayOpen: false);
+      await service.onScreenChanged(
+          route: Routes.BOTTOMNAVBAR, tabIndex: 0, overlayOpen: false);
+      await service.onScreenChanged(
+          route: Routes.NOTIFICATIONS, tabIndex: 0, overlayOpen: false);
+      await service.onScreenChanged(
+          route: Routes.BOTTOMNAVBAR, tabIndex: 2, overlayOpen: false);
+      expect(switcher.allowed, [true, false]);
+    });
+  });
+
+  test('MethodChannelAppIconSwitcher sends setSwitchAllowed', () async {
+    const channel = MethodChannel('myroyal/app_icon');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return null;
+    });
+    await MethodChannelAppIconSwitcher().setSwitchAllowed(true);
+    messenger.setMockMethodCallHandler(channel, null);
+    expect(received!.method, 'setSwitchAllowed');
+    expect(received!.arguments, {'allowed': true});
   });
 }

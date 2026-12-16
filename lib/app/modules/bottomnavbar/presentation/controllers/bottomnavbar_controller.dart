@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:MyRoyal/base/festive/festive_event_service.dart';
 import 'package:MyRoyal/app/modules/attendance/widget/attendance_widget_launch_handler.dart';
 import 'package:MyRoyal/app/modules/bottomnavbar/domain/entities/bottomnavbar_menu.dart';
 
@@ -27,6 +28,14 @@ class BottomnavbarController extends GetxController {
 
   /// Index of the attendance tab in [bottomnavbarMenu].
   static const attendanceTab = 1;
+
+  @override
+  void onInit() {
+    super.onInit();
+    // The festive icon only switches when the app is left from Home.
+    ever<int>(currentIndex,
+        (index) => FestiveEventService.reportCurrentScreen(tabIndex: index));
+  }
 
   @override
   void onReady() {

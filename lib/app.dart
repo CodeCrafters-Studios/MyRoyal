@@ -14,7 +14,9 @@ import 'package:MyRoyal/app/bindings/initial_binding.dart';
 import 'package:MyRoyal/app/routes/app_pages.dart';
 import 'package:MyRoyal/base/config/app_constants.dart';
 import 'package:MyRoyal/base/config/environment_config.dart';
+import 'package:MyRoyal/app/modules/bottomnavbar/presentation/controllers/bottomnavbar_controller.dart';
 import 'package:MyRoyal/base/design/styles.dart';
+import 'package:MyRoyal/base/festive/festive_event_service.dart';
 import 'package:MyRoyal/base/initialization/firebase_messaging_callbacks.dart';
 import 'package:MyRoyal/base/utils/app_utils.dart';
 import 'package:MyRoyal/base/widgets/others/overlay_log_button.dart';
@@ -216,6 +218,13 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     _hideSystemUI();
 
     return GetMaterialApp(
+      // The festive icon only switches when the app is left from a safe
+      // screen (Home tab, splash, login); keep the platform told.
+      routingCallback: (_) => FestiveEventService.reportCurrentScreen(
+        tabIndex: Get.isRegistered<BottomnavbarController>()
+            ? Get.find<BottomnavbarController>().currentIndex.value
+            : 0,
+      ),
       navigatorObservers: [
         GetObserver(),
         DioRequestInspector.navigatorObserver,

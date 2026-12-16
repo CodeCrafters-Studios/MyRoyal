@@ -14,7 +14,9 @@ class FakeCacheManager implements BaseCacheManager {
 
   @override
   Future<FileInfo> downloadFile(String url,
-      {String? key, Map<String, String>? authHeaders, bool force = false}) async {
+      {String? key,
+      Map<String, String>? authHeaders,
+      bool force = false}) async {
     if (failing.contains(url)) throw const HttpExceptionWithStatus(404, 'nope');
     downloaded.add(url);
     return FakeFileInfo();
@@ -31,7 +33,8 @@ class FakeCacheManager implements BaseCacheManager {
 
 void main() {
   test('one failed download does not stop the others', () async {
-    final manager = FakeCacheManager(failing: {'https://cdn.example/header.webp'});
+    final manager =
+        FakeCacheManager(failing: {'https://cdn.example/header.webp'});
     final cache = DefaultFestiveAssetCache(manager);
     await cache.precache([
       'https://cdn.example/header.webp',

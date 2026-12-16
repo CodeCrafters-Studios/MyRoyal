@@ -13,7 +13,8 @@ class FakeStorage implements AppStorage {
   Completer<void>? writeGate;
 
   @override
-  Future<String?> read(String key, {StorageType type = StorageType.hive}) async =>
+  Future<String?> read(String key,
+          {StorageType type = StorageType.hive}) async =>
       values[key];
 
   @override
@@ -84,19 +85,22 @@ void main() {
   const url = 'https://cdn.example/imlek_greeting.webp';
 
   test('shows once then never again for same id', () async {
-    expect(await build().maybeShow(event('imlek_2027', greetingUrl: url)), isTrue);
+    expect(
+        await build().maybeShow(event('imlek_2027', greetingUrl: url)), isTrue);
     expect(dialog.shown, [url]);
     expect(storage.values['festive_greeting_shown_imlek_2027'], '1');
 
     // A new instance, as on the next app launch.
-    expect(await build().maybeShow(event('imlek_2027', greetingUrl: url)), isFalse);
+    expect(await build().maybeShow(event('imlek_2027', greetingUrl: url)),
+        isFalse);
     expect(dialog.shown, [url]);
   });
 
   test('different id shows again', () async {
     final greeting = build();
     await greeting.maybeShow(event('imlek_2027', greetingUrl: url));
-    expect(await greeting.maybeShow(event('imlek_2028', greetingUrl: url)), isTrue);
+    expect(await greeting.maybeShow(event('imlek_2028', greetingUrl: url)),
+        isTrue);
     expect(dialog.shown, hasLength(2));
   });
 
@@ -122,31 +126,37 @@ void main() {
   test('skips while another dialog is open, shows on a later visit', () async {
     dialogOpen = true;
     final greeting = build();
-    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)), isFalse);
+    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)),
+        isFalse);
     expect(storage.values, isEmpty);
 
     dialogOpen = false;
-    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)), isTrue);
+    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)),
+        isTrue);
   });
 
   test('skips until the greeting image is downloaded', () async {
     cache.cached = false;
     final greeting = build();
-    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)), isFalse);
+    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)),
+        isFalse);
     expect(storage.values, isEmpty);
 
     cache.cached = true;
-    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)), isTrue);
+    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)),
+        isTrue);
   });
 
   test('skips if another dialog opened while checking', () async {
     cache.onLookup = () => dialogOpen = true;
     final greeting = build();
-    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)), isFalse);
+    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)),
+        isFalse);
     expect(storage.values, isEmpty);
 
     cache.onLookup = null;
     dialogOpen = false;
-    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)), isTrue);
+    expect(await greeting.maybeShow(event('imlek_2027', greetingUrl: url)),
+        isTrue);
   });
 }

@@ -93,7 +93,10 @@ void main() {
         'id': 'imlek_2027',
         'start': '2027-02-06',
         'end': '2027-02-08',
-        'theme': {'headerImageUrl': '', 'greeting': {'imageUrl': ''}},
+        'theme': {
+          'headerImageUrl': '',
+          'greeting': {'imageUrl': ''}
+        },
       },
     ]))!;
     final theme = config.events.single.theme!;
@@ -102,7 +105,8 @@ void main() {
     expect(theme.assetUrls, isEmpty);
   });
 
-  test('accentColor accepts #RRGGBB only; invalid gives null color but keeps event',
+  test(
+      'accentColor accepts #RRGGBB only; invalid gives null color but keeps event',
       () {
     final config = FestiveConfig.tryParse(configWith([
       {

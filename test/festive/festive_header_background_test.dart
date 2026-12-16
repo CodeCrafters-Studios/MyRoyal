@@ -40,7 +40,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(host(const FestiveTheme(
         headerImageUrl: 'https://cdn.example/imlek_header.webp')));
-    final image = tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
+    final image =
+        tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
     expect(image.imageUrl, 'https://cdn.example/imlek_header.webp');
     expect(image.fit, BoxFit.cover);
     expect(find.byKey(FestiveHeaderBackground.scrimKey), findsOneWidget);

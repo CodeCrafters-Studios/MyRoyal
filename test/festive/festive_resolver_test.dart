@@ -5,10 +5,11 @@ import 'package:MyRoyal/base/festive/festive_resolver.dart';
 FestiveEvent event(String id, DateTime start, DateTime end, {String? icon}) =>
     FestiveEvent(id: id, start: start, end: end, icon: icon);
 
-final imlek =
-    event('imlek_2027', DateTime(2027, 2, 6), DateTime(2027, 2, 8), icon: 'imlek');
-final natal =
-    event('natal_2026', DateTime(2026, 12, 24), DateTime(2026, 12, 31), icon: 'natal');
+final imlek = event('imlek_2027', DateTime(2027, 2, 6), DateTime(2027, 2, 8),
+    icon: 'imlek');
+final natal = event(
+    'natal_2026', DateTime(2026, 12, 24), DateTime(2026, 12, 31),
+    icon: 'natal');
 final tahunBaru = event(
     'tahun_baru_2027', DateTime(2026, 12, 31), DateTime(2027, 1, 2),
     icon: 'tahun_baru');
@@ -36,7 +37,8 @@ void main() {
     });
 
     test('override id forces that event outside its dates', () {
-      final forced = FestiveConfig(override: 'imlek_2027', events: [natal, imlek]);
+      final forced =
+          FestiveConfig(override: 'imlek_2027', events: [natal, imlek]);
       expect(resolveActiveEvent(forced, DateTime(2026, 12, 25)), imlek);
     });
 
@@ -70,7 +72,8 @@ void main() {
     });
 
     test('theme-only event (icon null) resolves to default', () {
-      final themeOnly = event('anniv', DateTime(2027, 5, 1), DateTime(2027, 5, 2));
+      final themeOnly =
+          event('anniv', DateTime(2027, 5, 1), DateTime(2027, 5, 2));
       expect(resolveIconKey(config, themeOnly, 'samsung'), 'default');
     });
 

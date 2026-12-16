@@ -3,13 +3,21 @@ package com.myroyal
 /**
  * Decides whether MainActivity.onStop may switch the launcher icon.
  *
- * onStop also fires when the app opens a picker, camera or other screen for
- * a result. Switching the launcher entry mid-flow risks some launchers
- * closing the task and losing that result, so we wait until every pending
- * result is back; the next real trip to the background applies the switch.
+ * Switching closes the task that was opened from the old icon, so the next
+ * tap restarts the app from splash. We only switch when that loses nothing:
+ * - Dart has reported a "safe" screen (Home tab with nothing on top, or
+ *   splash/login/onboarding) via [onScreenSafetyChanged]. Until it does, we
+ *   don't switch.
+ * - No picker, camera or other screen opened for a result is pending.
+ * The next qualifying trip to the background applies the switch.
  */
 class IconSwitchGate {
     private var pendingResults = 0
+    private var screenSafe = false
+
+    fun onScreenSafetyChanged(safe: Boolean) {
+        screenSafe = safe
+    }
 
     fun onStartForResult() {
         pendingResults++
@@ -20,5 +28,5 @@ class IconSwitchGate {
     }
 
     fun shouldApplyOnStop(isChangingConfigurations: Boolean): Boolean =
-        !isChangingConfigurations && pendingResults == 0
+        screenSafe && !isChangingConfigurations && pendingResults == 0
 }

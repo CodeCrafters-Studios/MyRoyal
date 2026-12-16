@@ -175,7 +175,10 @@ class FestiveConfig {
         override: override is String ? override : null,
         iconSwitch: IconSwitchPolicy._fromJson(json['iconSwitch']),
         events: events is List
-            ? events.map(FestiveEvent._fromJson).whereType<FestiveEvent>().toList()
+            ? events
+                .map(FestiveEvent._fromJson)
+                .whereType<FestiveEvent>()
+                .toList()
             : const [],
       );
     } on FormatException catch (e) {

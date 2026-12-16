@@ -2,11 +2,30 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:MyRoyal/app/routes/app_pages.dart';
 import 'package:MyRoyal/base/festive/app_icon_switcher.dart';
 import 'package:MyRoyal/base/festive/festive_asset_cache.dart';
 import 'package:MyRoyal/base/festive/festive_config.dart';
 import 'package:MyRoyal/base/festive/festive_resolver.dart';
 import 'package:MyRoyal/base/utils/app_utils.dart';
+
+/// Screens the app can be left from without losing anything when the icon
+/// switch restarts it: Home (tab 0 of the bottom bar) with no dialog or sheet
+/// on top, and the entry screens.
+bool isSafeScreenForIconSwitch({
+  required String route,
+  required int tabIndex,
+  required bool overlayOpen,
+}) {
+  if (overlayOpen) return false;
+  if (route == Routes.SPLASH ||
+      route == Routes.LOGIN ||
+      route == Routes.ONBOARDING) {
+    return true;
+  }
+  return (route == Routes.BOTTOMNAVBAR || route == Routes.HOME) &&
+      tabIndex == 0;
+}
 
 /// Publishes today's holiday from Remote Config and keeps the launcher icon
 /// and theme assets in step with it.
@@ -36,6 +55,7 @@ class FestiveEventService extends GetxService with WidgetsBindingObserver {
   final activeEvent = Rxn<FestiveEvent>();
 
   FestiveConfig? _config;
+  bool? _sentSwitchAllowed;
   DateTime? _resolvedDay;
   String? _sentIconKey;
   StreamSubscription<void>? _updates;
@@ -70,6 +90,35 @@ class FestiveEventService extends GetxService with WidgetsBindingObserver {
   Future<void> onAppResumed() async {
     if (_dateOnly(_now()) == _resolvedDay) return;
     await _resolve();
+  }
+
+  /// Tells the platform whether the current screen is safe to switch the
+  /// icon from. Sends only when the answer changes.
+  Future<void> onScreenChanged({
+    required String route,
+    required int tabIndex,
+    required bool overlayOpen,
+  }) async {
+    final allowed = isSafeScreenForIconSwitch(
+      route: route,
+      tabIndex: tabIndex,
+      overlayOpen: overlayOpen,
+    );
+    if (allowed == _sentSwitchAllowed) return;
+    _sentSwitchAllowed = allowed;
+    await _iconSwitcher.setSwitchAllowed(allowed);
+  }
+
+  /// Reads the current route and overlay state from GetX and reports it,
+  /// with the bottom bar's [tabIndex]. Call after any route or tab change.
+  static void reportCurrentScreen({required int tabIndex}) {
+    if (!Get.isRegistered<FestiveEventService>()) return;
+    Get.find<FestiveEventService>().onScreenChanged(
+      route: Get.currentRoute,
+      tabIndex: tabIndex,
+      overlayOpen:
+          (Get.isDialogOpen ?? false) || (Get.isBottomSheetOpen ?? false),
+    );
   }
 
   Future<void> _resolve() async {

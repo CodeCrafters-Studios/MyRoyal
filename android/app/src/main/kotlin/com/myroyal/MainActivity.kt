@@ -22,7 +22,8 @@ class MainActivity: FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Festive launcher icon: Dart says which icon it wants; we apply it in onStop.
+        // Festive launcher icon: Dart says which icon it wants and whether the
+        // current screen is safe to leave on; we apply it in onStop.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "myroyal/app_icon")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -34,6 +35,10 @@ class MainActivity: FlutterFragmentActivity() {
                             AppIconController.setDesired(applicationContext, key)
                             result.success(null)
                         }
+                    }
+                    "setSwitchAllowed" -> {
+                        iconSwitchGate.onScreenSafetyChanged(call.argument<Boolean>("allowed") == true)
+                        result.success(null)
                     }
                     else -> result.notImplemented()
                 }

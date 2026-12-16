@@ -5,26 +5,40 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IconSwitchGateTest {
+    private fun safeGate() = IconSwitchGate().apply { onScreenSafetyChanged(true) }
+
     @Test
-    fun appliesOnPlainBackground() {
-        assertTrue(IconSwitchGate().shouldApplyOnStop(isChangingConfigurations = false))
+    fun skipsUntilDartReportsASafeScreen() {
+        assertFalse(IconSwitchGate().shouldApplyOnStop(isChangingConfigurations = false))
+    }
+
+    @Test
+    fun appliesOnPlainBackgroundFromASafeScreen() {
+        assertTrue(safeGate().shouldApplyOnStop(isChangingConfigurations = false))
+    }
+
+    @Test
+    fun skipsWhenUserLeftFromAnUnsafeScreen() {
+        val gate = safeGate()
+        gate.onScreenSafetyChanged(false)
+        assertFalse(gate.shouldApplyOnStop(isChangingConfigurations = false))
     }
 
     @Test
     fun skipsOnConfigurationChange() {
-        assertFalse(IconSwitchGate().shouldApplyOnStop(isChangingConfigurations = true))
+        assertFalse(safeGate().shouldApplyOnStop(isChangingConfigurations = true))
     }
 
     @Test
     fun skipsWhileWaitingForActivityResult() {
-        val gate = IconSwitchGate()
+        val gate = safeGate()
         gate.onStartForResult()
         assertFalse(gate.shouldApplyOnStop(isChangingConfigurations = false))
     }
 
     @Test
     fun appliesAgainAfterResultArrives() {
-        val gate = IconSwitchGate()
+        val gate = safeGate()
         gate.onStartForResult()
         gate.onResult()
         assertTrue(gate.shouldApplyOnStop(isChangingConfigurations = false))
@@ -32,7 +46,7 @@ class IconSwitchGateTest {
 
     @Test
     fun nestedFlowsWaitForTheLastResult() {
-        val gate = IconSwitchGate()
+        val gate = safeGate()
         gate.onStartForResult()
         gate.onStartForResult()
         gate.onResult()
@@ -43,7 +57,7 @@ class IconSwitchGateTest {
 
     @Test
     fun extraResultsNeverGoNegative() {
-        val gate = IconSwitchGate()
+        val gate = safeGate()
         gate.onResult()
         gate.onStartForResult()
         assertFalse(gate.shouldApplyOnStop(isChangingConfigurations = false))
