@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:MyRoyal/base/config/app_constants.dart';
 import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/design/styles.dart';
+import 'package:MyRoyal/base/festive/widgets/festive_splash_background.dart';
 import 'package:MyRoyal/base/widgets/buttons/button_primary.dart';
 import 'package:MyRoyal/base/widgets/image.dart';
 import 'package:MyRoyal/base/widgets/padding.dart';
@@ -29,10 +30,8 @@ class SplashView extends GetView<SplashController> {
               ))
             : Stack(
                 children: [
-                  Image.asset(
-                    'assets/images/img_bg_page.png',
-                    height: Get.height,
-                    fit: BoxFit.cover,
+                  FestiveSplashBackground(
+                    file: controller.festiveSplashFile.value,
                   ),
                   Center(
                     child: EImages(

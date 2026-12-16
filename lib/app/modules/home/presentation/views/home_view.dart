@@ -10,6 +10,9 @@ import 'package:MyRoyal/app/modules/home/presentation/views/components/home_user
 import 'package:MyRoyal/app/routes/app_pages.dart';
 import 'package:MyRoyal/base/design/colors.dart';
 import 'package:MyRoyal/base/design/styles.dart';
+import 'package:MyRoyal/base/festive/festive_config.dart';
+import 'package:MyRoyal/base/festive/festive_event_service.dart';
+import 'package:MyRoyal/base/festive/widgets/festive_header_background.dart';
 import 'package:shimmer/shimmer.dart';
 import '../controllers/home_controller.dart';
 
@@ -56,15 +59,7 @@ class HomeView extends GetView<HomeController> {
 
   Widget _buildHeader(BuildContext context) {
     final topPadding = MediaQuery.of(context).viewPadding.top;
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primary, primary2],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-      ),
+    final content = Padding(
       padding: EdgeInsets.fromLTRB(20.w, topPadding + 4.h, 20.w, 10.h),
       child: Row(
         children: [
@@ -76,7 +71,19 @@ class HomeView extends GetView<HomeController> {
         ],
       ),
     );
+    // Obx needs an observable to read, so only wrap when the service exists.
+    if (!Get.isRegistered<FestiveEventService>()) {
+      return FestiveHeaderBackground(child: content);
+    }
+    return Obx(
+      () => FestiveHeaderBackground(theme: _festiveTheme, child: content),
+    );
   }
+
+  /// Today's holiday theme, or `null` for the normal look.
+  FestiveTheme? get _festiveTheme => Get.isRegistered<FestiveEventService>()
+      ? Get.find<FestiveEventService>().activeEvent.value?.theme
+      : null;
 
   static String _greeting(DateTime now) {
     final h = now.hour;
@@ -190,7 +197,7 @@ class HomeView extends GetView<HomeController> {
                   width: 8.r,
                   height: 8.r,
                   decoration: BoxDecoration(
-                    color: red,
+                    color: _festiveTheme?.accentColor ?? red,
                     shape: BoxShape.circle,
                     border: Border.all(color: white, width: 1.5),
                   ),
