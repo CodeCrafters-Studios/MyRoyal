@@ -99,3 +99,40 @@ Each value is a JSON string. An empty or broken value means "no holiday".
 | Splash | WebP | portrait 1080×1920 | 300 KB |
 | Greeting | WebP | ~4:5 | 200 KB |
 | Lottie | JSON | — | 150 KB |
+
+## Release checklist (before each release that adds or changes icons)
+
+1. **Every holiday launcher entry uses its own art.**
+
+   ```bash
+   grep -B1 -A6 "<activity-alias" android/app/src/main/AndroidManifest.xml | grep -E 'android:name|android:icon='
+   ```
+
+   Only `.LauncherDefault` may use `@mipmap/ic_launcher`. Each other entry must use
+   `@mipmap/ic_launcher_<key>`.
+
+   **If a holiday's art isn't ready, remove that entry before release.** Delete its
+   `<activity-alias>`, its line in `aliasByKey` (`AppIconController.kt`), and its key in
+   `FestiveIconKey.all` (`lib/base/festive/festive_config.dart`). Add it back in a later release.
+   Never ship a placeholder: entry names are permanent once shipped.
+
+   *Status at 2026-12-16:* Natal and Tahun Baru have art. Imlek, Lebaran and HUT RI are still
+   placeholders, so **this gate currently fails**.
+
+2. **Device checks are recorded in the PR.** Run each check on Samsung (One UI), Xiaomi
+   (HyperOS/MIUI) and Oppo (ColorOS), using `festive_events_dev` with
+   `"override": "<event id>"`:
+
+   | Check | What to do | Expected |
+   |---|---|---|
+   | S1 | Open the app, then press Home. | The drawer icon switches, and the app isn't killed. Note whether the pinned shortcut was updated, or still opens the app. |
+   | S2 | Set `"override": "default"`, then reopen and leave the app. | The icon returns to normal. |
+   | P1 | Open the attendance/OCR camera or image picker, then come back. | App state is kept, and the picker result arrives. |
+   | U1 | Install the current Play Store build and pin its icon, then install this build over it. | The app shows once in the drawer, and the old pinned shortcut still opens it. |
+   | W1 | Tap the attendance home widget, then a push notification. | Both still open the app correctly. |
+
+   If S1 or U1 removes the shortcut on a brand, add that brand to
+   `iconSwitch.blockedManufacturers`.
+
+3. **Production config is live before users get the build.** `festive_events` in prod must contain
+   Imlek 2027 (`2027-02-06` → `2027-02-08`, `"icon": "imlek"`).
