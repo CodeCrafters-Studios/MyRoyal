@@ -21,6 +21,9 @@ import 'package:MyRoyal/app/modules/attendance/widget/attendance_widget_bootstra
 import 'package:MyRoyal/base/config/app_constants.dart';
 import 'package:MyRoyal/base/config/environment_config.dart';
 import 'package:MyRoyal/base/data/app_encryption.dart';
+import 'package:MyRoyal/base/festive/app_icon_switcher.dart';
+import 'package:MyRoyal/base/festive/festive_asset_cache.dart';
+import 'package:MyRoyal/base/festive/festive_event_service.dart';
 import 'package:MyRoyal/base/initialization/firebase_remote_config.dart';
 import 'package:MyRoyal/base/services/http_service.dart';
 import 'package:MyRoyal/base/utils/app_utils.dart';
@@ -173,6 +176,24 @@ Future configureApp(EnvironmentConfig envConfig) async {
       permanent: true,
     );
   // ..put(CommonParamsImpl(appToken: Get.find<AppTokenImpl>()));
+
+  Get.put(
+    FestiveEventService(
+      readRaw: () => firebaseRemoteConfig.getFestiveEventsRaw(
+        isDev: envConfig.environment == EnvironmentType.development,
+      ),
+      configUpdates: MellotippetFirebaseRemoteConfig.activated,
+      now: DateTime.now,
+      iconSwitcher: Platform.isAndroid
+          ? MethodChannelAppIconSwitcher()
+          : NoopAppIconSwitcher(),
+      assetCache: DefaultFestiveAssetCache(),
+      manufacturer: Platform.isAndroid
+          ? (await deviceInfoPlugin.androidInfo).manufacturer
+          : '',
+    ),
+    permanent: true,
+  );
 }
 
 /// Configures Firebase notifications
